@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_colors.dart';
+
+class RideRequestCard extends StatelessWidget {
+  const RideRequestCard({
+    super.key,
+    required this.name,
+    required this.location,
+    required this.passengers,
+    required this.minutes,
+    required this.avatarColor,
+    this.onTap,
+  });
+  final String name;
+  final String location;
+  final int passengers;
+  final int minutes;
+  final Color avatarColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF7),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16000000),
+            blurRadius: 9,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Column(
+            children: [
+              _actionButton(
+                label: '\u0642\u0628\u0648\u0644',
+                icon: Icons.check_rounded,
+                filled: true,
+                onPressed: () {},
+              ),
+              const SizedBox(height: 7),
+              _actionButton(
+                label: '\u0631\u0641\u0636',
+                icon: Icons.close_rounded,
+                filled: false,
+                onPressed: () {},
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$minutes \u062f\u0642\u0627\u0626\u0642',
+                style: const TextStyle(fontSize: 10, color: AppColors.text),
+              ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 1,
+            height: 90,
+            color: AppColors.primary.withValues(alpha: .25),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    name,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        color: AppColors.primary,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          location,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      const Icon(
+                        Icons.groups_rounded,
+                        color: AppColors.primary,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '\u0639\u062f\u062f \u0627\u0644\u0631\u0643\u0627\u0628: $passengers',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          CircleAvatar(
+            radius: 31,
+            backgroundColor: avatarColor,
+            child: const Icon(
+              Icons.person_rounded,
+              size: 42,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _actionButton({
+    required String label,
+    required IconData icon,
+    required bool filled,
+    required VoidCallback onPressed,
+  }) => SizedBox(
+    width: 91,
+    height: 31,
+    child: OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 17),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: filled ? AppColors.primary : Colors.transparent,
+        foregroundColor: filled ? Colors.white : AppColors.primary,
+        side: const BorderSide(color: AppColors.primary),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+    ),
+  );
+}
