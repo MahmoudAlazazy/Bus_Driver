@@ -23,7 +23,7 @@ class RideRequestCard extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      margin: const EdgeInsets.fromLTRB(0, 0, 0, 12),
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: const Color(0xFFFFFBF7),

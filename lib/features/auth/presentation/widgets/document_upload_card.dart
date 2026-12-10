@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
-class DocumentUploadCard extends StatelessWidget {
+class DocumentUploadCard extends StatefulWidget {
   const DocumentUploadCard({
     super.key,
     required this.title,
@@ -14,6 +15,30 @@ class DocumentUploadCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final bool uploaded;
+
+  @override
+  State<DocumentUploadCard> createState() => _DocumentUploadCardState();
+}
+
+class _DocumentUploadCardState extends State<DocumentUploadCard> {
+  String? _fileName;
+  bool _isPicking = false;
+
+  Future<void> _pickDocument() async {
+    setState(() => _isPicking = true);
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+      );
+      if (!mounted) return;
+      if (result.isNotEmpty && result.first.name.isNotEmpty) {
+        setState(() => _fileName = result.first.name);
+      }
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -41,7 +66,9 @@ class DocumentUploadCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(13),
           ),
           child: Icon(
-            uploaded ? Icons.check_circle_rounded : icon,
+            _fileName != null || widget.uploaded
+                ? Icons.check_circle_rounded
+                : widget.icon,
             color: AppColors.primary,
           ),
         ),
@@ -50,10 +77,10 @@ class DocumentUploadCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 3),
               Text(
-                subtitle,
+                _fileName ?? widget.subtitle,
                 style: const TextStyle(
                   fontSize: 11,
                   color: AppColors.mutedText,
@@ -64,9 +91,20 @@ class DocumentUploadCard extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         IconButton(
-          onPressed: () {},
+          onPressed: _isPicking ? null : _pickDocument,
           tooltip: 'Upload document',
-          icon: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
+          icon: _isPicking
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  _fileName != null
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.upload_file_rounded,
+                  color: AppColors.primary,
+                ),
         ),
       ],
     ),

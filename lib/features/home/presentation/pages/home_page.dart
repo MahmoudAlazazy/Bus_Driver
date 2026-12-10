@@ -22,7 +22,7 @@ class HomePage extends StatelessWidget {
             const SliverToBoxAdapter(child: _MapSection()),
             const SliverToBoxAdapter(child: _RequestsHeader()),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
               sliver: SliverList.list(
                 children: [
                   RideRequestCard(
@@ -84,7 +84,7 @@ class _HomeHeader extends StatelessWidget {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
         ),
-        const _RoundButton(icon: Icons.location_on_outlined),
+        const SizedBox(width: 48),
       ],
     ),
   );
@@ -241,10 +241,24 @@ class _RequestsHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'طلبات الركوب المتاحة',
+          '\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0648\u0627\u0631\u062f\u0629',
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
         ),
-        Icon(Icons.tune_rounded, color: AppColors.mutedText),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.groups_rounded, color: AppColors.mutedText),
+            SizedBox(width: 5),
+            Text(
+              '\u0631\u0643\u0627\u0628 7',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.mutedText,
+              ),
+            ),
+          ],
+        ),
       ],
     ),
   );

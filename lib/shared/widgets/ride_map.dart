@@ -9,7 +9,20 @@ class RideMap extends StatelessWidget {
   final bool isActive;
 
   static const _driver = LatLng(30.0444, 31.2357);
-  static const _passenger = LatLng(30.0522, 31.2318);
+  static const _route = [
+    _driver,
+    LatLng(30.0462, 31.2350),
+    LatLng(30.0484, 31.2340),
+    LatLng(30.0504, 31.2329),
+    LatLng(30.0522, 31.2318),
+  ];
+
+  static const _passengers = [
+    LatLng(30.0462, 31.2350),
+    LatLng(30.0484, 31.2340),
+    LatLng(30.0504, 31.2329),
+    LatLng(30.0522, 31.2318),
+  ];
 
   @override
   Widget build(BuildContext context) => FlutterMap(
@@ -21,11 +34,7 @@ class RideMap extends StatelessWidget {
       ),
       PolylineLayer(
         polylines: [
-          Polyline(
-            points: const [_driver, _passenger],
-            color: AppColors.primary,
-            strokeWidth: 5,
-          ),
+          Polyline(points: _route, color: AppColors.primary, strokeWidth: 5),
         ],
       ),
       MarkerLayer(
@@ -40,11 +49,13 @@ class RideMap extends StatelessWidget {
                   : Icons.person_rounded,
             ),
           ),
-          Marker(
-            point: _passenger,
-            width: 52,
-            height: 52,
-            child: const _Marker(icon: Icons.location_on_rounded),
+          ..._passengers.map(
+            (passenger) => Marker(
+              point: passenger,
+              width: 42,
+              height: 42,
+              child: const _Marker(icon: Icons.person_rounded),
+            ),
           ),
         ],
       ),
