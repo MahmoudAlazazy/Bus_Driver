@@ -5,6 +5,7 @@ import '../../../../shared/widgets/app_bottom_navigation.dart';
 import '../../../../shared/widgets/ride_map.dart';
 import '../widgets/ride_request_card.dart';
 import '../widgets/route_stations.dart';
+import 'ride_request_details_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -15,15 +16,14 @@ class HomePage extends StatelessWidget {
     child: Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            const SliverToBoxAdapter(child: _HomeHeader()),
-            const SliverToBoxAdapter(child: RouteStations()),
-            const SliverToBoxAdapter(child: _MapSection()),
-            const SliverToBoxAdapter(child: _RequestsHeader()),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
-              sliver: SliverList.list(
+        child: Column(
+          children: [
+            const RouteStations(),
+            const _MapSection(),
+            const _RequestsHeader(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
                 children: [
                   RideRequestCard(
                     name: 'أحمد محمد علي',
@@ -31,28 +31,59 @@ class HomePage extends StatelessWidget {
                     passengers: 1,
                     minutes: 2,
                     avatarColor: const Color(0xFFB7C2D2),
-                    onTap: () => Navigator.pushNamed(context, '/ride-details'),
+                    onTap: () => _openDetails(
+                      context,
+                      name: 'أحمد محمد علي',
+                      location: 'المدينة الجامعية - أمام مبنى B1',
+                      passengers: 1,
+                      minutes: 2,
+                      avatarColor: const Color(0xFFB7C2D2),
+                    ),
                   ),
-                  const RideRequestCard(
+                  RideRequestCard(
                     name: 'سارة محمود',
                     location: 'كلية الهندسة',
                     passengers: 2,
                     minutes: 5,
                     avatarColor: Color(0xFFD8B9AA),
+                    onTap: () => _openDetails(
+                      context,
+                      name: 'سارة محمود',
+                      location: 'كلية الهندسة',
+                      passengers: 2,
+                      minutes: 5,
+                      avatarColor: const Color(0xFFD8B9AA),
+                    ),
                   ),
-                  const RideRequestCard(
+                  RideRequestCard(
                     name: 'محمد خالد',
                     location: 'المدينة الجامعية',
                     passengers: 1,
                     minutes: 7,
                     avatarColor: Color(0xFFB7B0A5),
+                    onTap: () => _openDetails(
+                      context,
+                      name: 'محمد خالد',
+                      location: 'المدينة الجامعية',
+                      passengers: 1,
+                      minutes: 7,
+                      avatarColor: const Color(0xFFB7B0A5),
+                    ),
                   ),
-                  const RideRequestCard(
+                  RideRequestCard(
                     name: 'دنيا علي',
                     location: 'كلية العلوم',
                     passengers: 3,
                     minutes: 10,
                     avatarColor: Color(0xFFE2C8D0),
+                    onTap: () => _openDetails(
+                      context,
+                      name: 'دنيا علي',
+                      location: 'كلية العلوم',
+                      passengers: 3,
+                      minutes: 10,
+                      avatarColor: const Color(0xFFE2C8D0),
+                    ),
                   ),
                 ],
               ),
@@ -61,6 +92,31 @@ class HomePage extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: const AppBottomNavigation(currentIndex: 0),
+    ),
+  );
+}
+
+void _openDetails(
+  BuildContext context, {
+  required String name,
+  required String location,
+  required int passengers,
+  required int minutes,
+  required Color avatarColor,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.background,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => RideRequestDetailsPage(
+      name: name,
+      location: location,
+      passengers: passengers,
+      minutes: minutes,
+      avatarColor: avatarColor,
     ),
   );
 }
@@ -217,17 +273,32 @@ class _MapSection extends StatelessWidget {
   const _MapSection();
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 260,
-    margin: const EdgeInsets.only(top: 12),
-    clipBehavior: Clip.antiAlias,
-    decoration: const BoxDecoration(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(26),
-        bottom: Radius.circular(26),
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: SafeArea(child: RideMap(isActive: false)),
+            ),
+          ),
+        ),
+      );
+    },
+    child: Container(
+      height: 320,
+      margin: const EdgeInsets.only(top: 12),
+      clipBehavior: Clip.antiAlias,
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(26),
+          bottom: Radius.circular(26),
+        ),
       ),
+      child: const RideMap(isActive: false),
     ),
-    child: const RideMap(isActive: false),
   );
 }
 
