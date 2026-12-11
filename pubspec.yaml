@@ -41,6 +41,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   file_picker: ^13.6.1
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +70,19 @@ flutter:
     - assets/images/onboarding1.png
     - assets/images/onboarding2.png
     - assets/images/onboarding3.png
+    - assets/add photo.jpeg
+    - assets/add photo.png
+    - assets/identity_uploaded.png
+    - assets/بطاقة هوية رقمية ثلاثية الأبعاد.png
+    - assets/رخصة قيادة عصرية ثلاثية الأبعاد.png
+    - assets/forget password.png
+    - assets/write otp.png
+    - assets/WhatsApp Image 2026-12-06 at 1.47.22 AM.png
+    - assets/تصميم حساب ثلاثي الأبعاد مع شارة التحقق.png
+    - assets/images/طالب مبتسم يحمل جهازًا لوحيًا.png
+    - assets/images/صورة شخصية لرجل مبتسم بخلفية برتقالية.png
+    - assets/WhatsApp Image 2026-12-10 at 9.33.04 PM.jpeg
+    - assets/images/إعلان الرحلات السابقة بحافلة فاخرة.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

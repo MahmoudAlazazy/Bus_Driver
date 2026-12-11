@@ -1,217 +1,652 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../widgets/auth_button.dart';
-import '../widgets/auth_background.dart';
-import '../widgets/auth_text_field.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../widgets/document_upload_card.dart';
-import '../widgets/registration_panel.dart';
 import '../widgets/registration_steps.dart';
+import '../cubit/auth_cubit.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
+
   @override
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
   int step = 0;
+  bool obscurePassword = true;
+  final Map<String, XFile> uploadedDocuments = {};
+
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
   @override
   void dispose() {
     nameController.dispose();
     phoneController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
     super.dispose();
   }
 
-  void next() {
+  Future<void> _next() async {
     if (step < 2) {
       setState(() => step++);
     } else {
-      Navigator.pushNamed(context, '/verify', arguments: 'register');
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('user_phone', phoneController.text.trim());
+      if (!mounted) return;
+      await context.read<AuthCubit>().register(
+        nameController.text.trim(),
+        emailController.text.trim(),
+        passwordController.text,
+      );
+      if (mounted) {
+        Navigator.pushNamed(context, '/verify', arguments: 'register');
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      body: AuthBackground(
-        overlayOpacity: .04,
-        child: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 42),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 15, 20, 24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Column(
-                      children: [
-                        RegistrationSteps(currentStep: step),
-                        const SizedBox(height: 18),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 220),
-                          child: _content(),
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final panelTop = math.max(size.height * .265, topInset + 172);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: Stack(
+          children: [
+            // ───────── Header ─────────
+            Container(
+              height: panelTop + 40,
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [AppColors.primaryDark, AppColors.primary],
+                ),
+              ),
+            ),
+            _HeaderDecor(panelTop: panelTop),
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/تصميم حساب ثلاثي الأبعاد مع شارة التحقق.png',
+                        height: 160,
+                        fit: BoxFit.contain,
+                      ),
+                      SizedBox(height: 22),
+                      Text(
+                        'إنشاء حساب جديد',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(height: 18),
-                        AuthButton(
-                          label: step == 2
-                              ? '\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0637\u0644\u0628'
-                              : '\u0627\u0644\u062a\u0627\u0644\u064a',
-                          icon: step == 2
-                              ? Icons.send_rounded
-                              : Icons.arrow_back_rounded,
-                          onPressed: next,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'أكمل الخطوات التالية لإنشاء حسابك',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          height: 1.4,
                         ),
-                        if (step > 0)
-                          TextButton.icon(
-                            onPressed: () => setState(() => step--),
-                            icon: const Icon(Icons.arrow_forward_rounded),
-                            label: const Text(
-                              '\u0627\u0644\u0633\u0627\u0628\u0642',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // ───────── White panel ─────────
+            Positioned(
+              top: panelTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(40),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _AuthTabs(
+                              registerSelected: true,
+                              onLoginTap: () => Navigator.maybePop(context),
                             ),
-                          ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '\u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u0622\u0645\u0646\u0629 \u0645\u0639\u0646\u0627',
-                          style: TextStyle(
-                            color: AppColors.mutedText,
-                            fontSize: 12,
-                          ),
+                            const SizedBox(height: 22),
+                            RegistrationSteps(currentStep: step),
+                            const SizedBox(height: 22),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 220),
+                              child: KeyedSubtree(
+                                key: ValueKey(step),
+                                child: _content(),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            _PrimaryButton(
+                              label: step == 2 ? 'إرسال الطلب' : 'التالي',
+                              icon: step == 2
+                                  ? Icons.send_rounded
+                                  : Icons.arrow_back_rounded,
+                              onPressed: _next,
+                            ),
+                            if (step > 0) ...[
+                              const SizedBox(height: 6),
+                              TextButton.icon(
+                                onPressed: () => setState(() => step--),
+                                icon: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: AppColors.mutedText,
+                                ),
+                                label: const Text(
+                                  'السابق',
+                                  style: TextStyle(
+                                    color: AppColors.mutedText,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 14,
+                                  color: AppColors.mutedText,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'بياناتك آمنة معنا',
+                                  style: TextStyle(
+                                    color: AppColors.mutedText,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content() => switch (step) {
+    0 => _basicInfo(),
+    1 => _documents(),
+    _ => _review(),
+  };
+
+  // ───────── Step 1: basic info ─────────
+  Widget _basicInfo() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _SectionTitle('البيانات الأساسية', Icons.person_rounded),
+      const SizedBox(height: 16),
+      const _FieldLabel('الاسم الكامل'),
+      const SizedBox(height: 8),
+      _AuthField(
+        controller: nameController,
+        hint: 'أحمد محمد علي',
+        icon: Icons.person_outline_rounded,
+        ltr: false,
+        keyboardType: TextInputType.name,
+      ),
+      const SizedBox(height: 10),
+      const _FieldLabel('رقم الهاتف'),
+      const SizedBox(height: 8),
+      _AuthField(
+        controller: phoneController,
+        hint: '01012345678',
+        icon: Icons.phone_outlined,
+        keyboardType: TextInputType.phone,
+      ),
+      const SizedBox(height: 10),
+      const _FieldLabel('البريد الإلكتروني'),
+      const SizedBox(height: 8),
+      _AuthField(
+        controller: emailController,
+        hint: 'example@gmail.com',
+        icon: Icons.mail_outline_rounded,
+        keyboardType: TextInputType.emailAddress,
+      ),
+      const SizedBox(height: 10),
+      const _FieldLabel('كلمة المرور'),
+      const SizedBox(height: 8),
+      _AuthField(
+        controller: passwordController,
+        hint: '••••••••',
+        icon: Icons.lock_outline_rounded,
+        obscureText: obscurePassword,
+        suffix: IconButton(
+          onPressed: () => setState(() => obscurePassword = !obscurePassword),
+          icon: Icon(
+            obscurePassword
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            color: AppColors.text,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  // ───────── Step 2: documents ─────────
+  Widget _documents() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _SectionTitle('رفع المستندات', Icons.description_rounded),
+      SizedBox(height: 16),
+      DocumentUploadCard(
+        title: 'بطاقة الرقم القومي',
+        subtitle: '(وجه أمامي وخلفي)',
+        icon: Icons.badge_outlined,
+        onUploaded: (file) => setState(() => uploadedDocuments['الرقم القومي'] = file),
+      ),
+      DocumentUploadCard(
+        title: 'رخصة القيادة',
+        subtitle: '(وجه أمامي وخلفي)',
+        icon: Icons.credit_card_rounded,
+        onUploaded: (file) => setState(() => uploadedDocuments['رخصة القيادة'] = file),
+      ),
+      DocumentUploadCard(
+        title: 'الصورة الشخصية',
+        subtitle: '(خلفية واضحة)',
+        icon: Icons.photo_camera_front_rounded,
+        isProfilePhoto: true,
+        onUploaded: (file) => setState(() => uploadedDocuments['الصورة الشخصية'] = file),
+      ),
+    ],
+  );
+
+  // ───────── Step 3: review ─────────
+  Widget _review() {
+    String v(TextEditingController c) =>
+        c.text.trim().isEmpty ? '—' : c.text.trim();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionTitle('مراجعة البيانات', Icons.fact_check_rounded),
+        const SizedBox(height: 12),
+        _ReviewRow('الاسم الكامل', v(nameController)),
+        const Divider(color: AppColors.border, height: 1),
+        _ReviewRow('رقم الهاتف', v(phoneController)),
+        const Divider(color: AppColors.border, height: 1),
+        _ReviewRow('البريد الإلكتروني', v(emailController)),
+        const SizedBox(height: 16),
+        ...uploadedDocuments.entries.map(
+          (entry) => _ReviewDocument(title: entry.key, file: entry.value),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE3F5D9),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.check_circle, color: Colors.green, size: 20),
+              SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'جميع البيانات صحيحة وجاهزة للإرسال',
+                  style: TextStyle(
+                    color: Colors.green,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
               ),
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+// ═════════════════════════ Shared-style widgets ═════════════════════════
+
+class _HeaderDecor extends StatelessWidget {
+  const _HeaderDecor({required this.panelTop});
+  final double panelTop;
+
+  Widget _dot(double left, double top, double size, double alpha) =>
+      Positioned(
+        left: left,
+        top: top,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: alpha),
+          ),
+        ),
+      );
+
+  Widget _blob(double? left, double? right, double top, double size) =>
+      Positioned(
+        left: left,
+        right: right,
+        top: top,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: .06),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      children: [
+        _blob(-70, null, panelTop - 110, 210),
+        _blob(null, -80, panelTop - 90, 190),
+        _dot(24, 46, 4, .75),
+        _dot(55, 62, 4, .65),
+        _dot(82, 72, 5, .75),
+        _dot(41, 90, 5, .7),
+        _dot(20, 127, 4, .7),
+      ],
+    ),
+  );
+}
+
+class _AuthTabs extends StatelessWidget {
+  const _AuthTabs({required this.registerSelected, required this.onLoginTap});
+  final bool registerSelected;
+  final VoidCallback onLoginTap;
+
+  Widget _tab(String label, bool selected, VoidCallback? onTap) => Expanded(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        alignment: Alignment.center,
+        decoration: selected
+            ? BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              )
+            : null,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.primary : AppColors.mutedText,
+            fontSize: 17,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
       ),
     ),
   );
 
-  Widget _content() => switch (step) {
-    0 => RegistrationPanel(
-      title: '\u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0623\u0633\u0627\u0633\u064a\u0629',
-      icon: Icons.person_rounded,
-      child: Column(
-        children: [
-          AuthTextField(
-            hint: '\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u0645\u0644',
-            icon: Icons.person_outline_rounded,
-            controller: nameController,
-          ),
-          const SizedBox(height: 10),
-          AuthTextField(
-            hint: '\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062a\u0641',
-            icon: Icons.phone_outlined,
-            controller: phoneController,
-          ),
-          const SizedBox(height: 10),
-          const AuthTextField(
-            hint: '\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a',
-            icon: Icons.email_outlined,
-          ),
-          const SizedBox(height: 10),
-          const AuthTextField(
-            hint:
-                '\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631',
-            icon: Icons.lock_outline_rounded,
-            obscureText: true,
-          ),
-        ],
-      ),
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 52,
+    padding: const EdgeInsets.all(5),
+    decoration: BoxDecoration(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(28),
     ),
-    1 => RegistrationPanel(
-      title: '\u0631\u0641\u0639 \u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a',
-      icon: Icons.description_rounded,
-      child: Column(
-        children: const [
-          DocumentUploadCard(
-            title: '\u0628\u0637\u0627\u0642\u0629 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0642\u0648\u0645\u064a',
-            subtitle: '(\u0648\u062c\u0647 \u0623\u0645\u0627\u0645\u064a \u0648\u062e\u0644\u0641\u064a)',
-            icon: Icons.badge_outlined,
-          ),
-          DocumentUploadCard(
-            title: '\u0631\u062e\u0635\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629',
-            subtitle: '(\u0648\u062c\u0647 \u0623\u0645\u0627\u0645\u064a \u0648\u062e\u0644\u0641\u064a)',
-            icon: Icons.credit_card_rounded,
-          ),
-          DocumentUploadCard(
-            title: '\u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u0644\u0634\u062e\u0635\u064a\u0629',
-            subtitle: '(\u062e\u0644\u0641\u064a\u0629 \u0648\u0627\u0636\u062d\u0629)',
-            icon: Icons.photo_camera_front_rounded,
-          ),
-        ],
-      ),
-    ),
-    2 => _review(),
-    _ => _review(),
-  };
-
-  Widget _review() => RegistrationPanel(
-    title: '\u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
-    icon: Icons.fact_check_rounded,
-    child: Column(
+    child: Row(
       children: [
-        _row(
-          '\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u0645\u0644',
-          nameController.text.isEmpty
-              ? '\u0623\u062d\u0645\u062f \u0645\u062d\u0645\u062f \u0639\u0644\u064a'
-              : nameController.text,
+        _tab(AppStrings.login, !registerSelected, onLoginTap),
+        _tab('إنشاء حساب', registerSelected, null),
+      ],
+    ),
+  );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, this.icon);
+  final String title;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: AppColors.primary.withValues(alpha: .12),
+          shape: BoxShape.circle,
         ),
-        _row(
-          '\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062a\u0641',
-          phoneController.text.isEmpty ? '01012345678' : phoneController.text,
+        child: Icon(icon, color: AppColors.primary, size: 20),
+      ),
+      const SizedBox(width: 10),
+      Text(
+        title,
+        style: const TextStyle(
+          color: AppColors.text,
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
         ),
-        _row(
-          '\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a',
-          'ahmed@example.com',
+      ),
+    ],
+  );
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      color: AppColors.text,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+class _AuthField extends StatelessWidget {
+  const _AuthField({
+    required this.hint,
+    required this.icon,
+    this.controller,
+    this.obscureText = false,
+    this.suffix,
+    this.keyboardType,
+    this.ltr = true,
+  });
+
+  final String hint;
+  final IconData icon;
+  final TextEditingController? controller;
+  final bool obscureText;
+  final Widget? suffix;
+  final TextInputType? keyboardType;
+
+  /// true = أيقونة على الشمال (إيميل/موبايل/باسورد)، false = RTL (اسم بالعربي)
+  final bool ltr;
+
+  OutlineInputBorder _border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
+    child: TextField(
+      controller: controller,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      style: const TextStyle(color: AppColors.text, fontSize: 16),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: AppColors.mutedText, fontSize: 16),
+        prefixIcon: Icon(icon, color: AppColors.text),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 15,
         ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
+        border: _border(AppColors.border),
+        enabledBorder: _border(AppColors.border),
+        focusedBorder: _border(AppColors.primary, 1.5),
+      ),
+    ),
+  );
+}
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 54,
+    child: ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        elevation: 0,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: 8),
+          Icon(icon, size: 20),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ReviewDocument extends StatelessWidget {
+  const _ReviewDocument({required this.title, required this.file});
+  final String title;
+  final XFile file;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 220,
+          child: FutureBuilder(
+            future: file.readAsBytes(),
+            builder: (context, snapshot) => snapshot.hasData
+                ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+                : const Center(child: CircularProgressIndicator()),
+          ),
+        ),
+        Padding(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE3F5D9),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.check_circle, color: Colors.green, size: 18),
-              SizedBox(width: 6),
-              Text(
-                '\u062c\u0645\u064a\u0639 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0635\u062d\u064a\u062d\u0629 \u0648\u062c\u0627\u0647\u0632\u0629 \u0644\u0644\u0625\u0631\u0633\u0627\u0644',
-                style: TextStyle(
-                  color: Colors.green,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ],
     ),
   );
+}
 
-  Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+class _ReviewRow extends StatelessWidget {
+  const _ReviewRow(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.mutedText)),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.mutedText, fontSize: 15),
+        ),
+        const SizedBox(width: 12),
         Flexible(
           child: Text(
             value,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: AppColors.text,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],

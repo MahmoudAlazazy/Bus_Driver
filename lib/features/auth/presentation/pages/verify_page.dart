@@ -10,6 +10,8 @@ class VerifyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final mode = ModalRoute.of(context)?.settings.arguments as String?;
     return AuthScaffold(
+      imageAsset: 'assets/write otp.png',
+      fillPanel: true,
       title: 'تأكيد البريد الإلكتروني',
       subtitle:
           'أدخل رمز التحقق المرسل إلى بريدك الإلكتروني\nahmed@example.com',

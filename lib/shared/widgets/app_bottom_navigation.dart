@@ -6,13 +6,7 @@ class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({super.key, required this.currentIndex});
   final int currentIndex;
 
-  static const _routes = [
-    '/home',
-    '/past-rides',
-    '/chat',
-    '/notifications',
-    '/profile',
-  ];
+  static const _routes = ['/home', '/past-rides', '/chat', '/profile'];
   static const _items = [
     BottomNavigationBarItem(
       icon: Icon(Icons.home_outlined),
@@ -28,11 +22,6 @@ class AppBottomNavigation extends StatelessWidget {
       icon: Icon(Icons.chat_bubble_outline_rounded),
       activeIcon: Icon(Icons.chat_bubble_rounded),
       label: 'الشات',
-    ),
-    BottomNavigationBarItem(
-      icon: Icon(Icons.notifications_none_rounded),
-      activeIcon: Icon(Icons.notifications_rounded),
-      label: 'الإشعارات',
     ),
     BottomNavigationBarItem(
       icon: Icon(Icons.person_outline_rounded),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_assets.dart';
 
 class RideRequestCard extends StatelessWidget {
   const RideRequestCard({
@@ -10,6 +11,7 @@ class RideRequestCard extends StatelessWidget {
     required this.passengers,
     required this.minutes,
     required this.avatarColor,
+    this.role = 'طالب',
     this.onTap,
   });
   final String name;
@@ -17,6 +19,7 @@ class RideRequestCard extends StatelessWidget {
   final int passengers;
   final int minutes;
   final Color avatarColor;
+  final String role;
   final VoidCallback? onTap;
 
   @override
@@ -39,6 +42,111 @@ class RideRequestCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          CircleAvatar(
+            radius: 31,
+            backgroundColor: avatarColor,
+            backgroundImage: AssetImage(
+              role == '\u062f\u0643\u062a\u0648\u0631' ? AppAssets.doctor : AppAssets.student,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          textAlign: TextAlign.right,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFC487),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              role == 'دكتور'
+                                  ? Icons.school_outlined
+                                  : Icons.school_rounded,
+                              size: 15,
+                              color: AppColors.text,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              role,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        color: AppColors.primary,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          location,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.groups_rounded,
+                        color: AppColors.primary,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '\u0639\u062f\u062f \u0627\u0644\u0631\u0643\u0627\u0628: $passengers',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 1,
+            height: 90,
+            color: AppColors.primary.withValues(alpha: .25),
+          ),
           Column(
             children: [
               _actionButton(
@@ -60,75 +168,6 @@ class RideRequestCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 10, color: AppColors.text),
               ),
             ],
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 1,
-            height: 90,
-            color: AppColors.primary.withValues(alpha: .25),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    name,
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        color: AppColors.primary,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          location,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      const Icon(
-                        Icons.groups_rounded,
-                        color: AppColors.primary,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '\u0639\u062f\u062f \u0627\u0644\u0631\u0643\u0627\u0628: $passengers',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          CircleAvatar(
-            radius: 31,
-            backgroundColor: avatarColor,
-            child: const Icon(
-              Icons.person_rounded,
-              size: 42,
-              color: Colors.white,
-            ),
           ),
         ],
       ),

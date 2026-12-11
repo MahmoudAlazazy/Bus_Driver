@@ -16,7 +16,7 @@ class RouteStations extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 58,
-    margin: const EdgeInsets.symmetric(horizontal: 18),
+    margin: const EdgeInsets.fromLTRB(4, 0, 18, 0),
     padding: const EdgeInsets.symmetric(horizontal: 10),
     decoration: BoxDecoration(
       color: Colors.white,
@@ -50,7 +50,7 @@ class _StationItem extends StatelessWidget {
           style: const TextStyle(
             fontSize: 12,
             color: AppColors.mutedText,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w900,
           ),
         ),
         const SizedBox(width: 5),

@@ -1,12 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../auth/presentation/widgets/auth_background.dart';
-import '../widgets/notification_tile.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
+
+class _NotificationItem {
+  const _NotificationItem({
+    required this.title,
+    required this.message,
+    required this.time,
+    required this.icon,
+    this.unread = false,
+  });
+
+  final String title;
+  final String message;
+  final String time;
+  final IconData icon;
+  final bool unread;
+}
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
+
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -15,154 +30,407 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool showUnread = false;
   bool allRead = false;
 
+  static const _items = [
+    _NotificationItem(
+      title: 'طلب رحلة جديد',
+      message: 'لديك طلب ركوب جديد من أحمد محمد علي',
+      time: 'منذ 2 دقائق',
+      icon: Icons.directions_car_rounded,
+      unread: true,
+    ),
+    _NotificationItem(
+      title: 'تم قبول الرحلة',
+      message: 'تم تأكيد رحلتك إلى الجامعة',
+      time: 'منذ 15 دقيقة',
+      icon: Icons.check_circle_rounded,
+      unread: true,
+    ),
+    _NotificationItem(
+      title: 'تذكير بالرحلة',
+      message: 'موعد رحلتك القادمة غدا الساعة 09:45',
+      time: 'أمس',
+      icon: Icons.access_time_rounded,
+    ),
+    _NotificationItem(
+      title: 'تحديث مهم',
+      message: 'تم تحديث بيانات الرحلة بنجاح',
+      time: 'الأسبوع الماضي',
+      icon: Icons.info_outline_rounded,
+    ),
+  ];
+
+  bool _isUnread(_NotificationItem item) => !allRead && item.unread;
+
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      body: AuthBackground(
-        overlayOpacity: .1,
-        child: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(child: _header(context)),
-              SliverToBoxAdapter(child: _tabs()),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate(_notifications()),
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final panelTop = topInset + 84;
+
+    final visible = _items
+        .where((item) => !showUnread || _isUnread(item))
+        .toList();
+    final unreadCount = _items.where(_isUnread).length;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: Stack(
+          children: [
+            // ───────── Header ─────────
+            Container(
+              height: panelTop + 40,
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [AppColors.primaryDark, AppColors.primary],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: const AppBottomNavigation(currentIndex: 3),
-    ),
-  );
-
-  Widget _header(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 18, 4),
-    child: Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_forward_ios_rounded),
-        ),
-        const Expanded(
-          child: Text(
-            '\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-          ),
-        ),
-        TextButton(
-          onPressed: () => setState(() => allRead = true),
-          child: const Text(
-            '\u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0643\u0644 \u0643\u0645\u0642\u0631\u0648\u0621',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.primary,
-              fontWeight: FontWeight.w800,
             ),
+            _HeaderDecor(panelTop: panelTop, topInset: topInset),
+            SafeArea(
+              bottom: false,
+              child: Stack(
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 18),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        'الإشعارات',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    start: 8,
+                    top: 10,
+                    child: IconButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      tooltip: 'رجوع',
+                      icon: const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ───────── White panel ─────────
+            Positioned(
+              top: panelTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(40),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(40),
+                  ),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                    children: [
+                      _Tabs(
+                        showUnread: showUnread,
+                        onChanged: (value) =>
+                            setState(() => showUnread = value),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              unreadCount == 0
+                                  ? 'لا توجد إشعارات جديدة'
+                                  : 'لديك $unreadCount إشعارات غير مقروءة',
+                              style: const TextStyle(
+                                color: AppColors.mutedText,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (unreadCount > 0)
+                            TextButton(
+                              onPressed: () => setState(() => allRead = true),
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'تحديد الكل كمقروء',
+                                style: TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (visible.isEmpty)
+                        const _EmptyState()
+                      else
+                        for (var i = 0; i < visible.length; i++) ...[
+                          _NotificationRow(
+                            item: visible[i],
+                            unread: _isUnread(visible[i]),
+                            onTap: () {},
+                          ),
+                          if (i != visible.length - 1)
+                            const Divider(
+                              height: 1,
+                              color: AppColors.border,
+                            ),
+                        ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: const AppBottomNavigation(currentIndex: 0),
+      ),
+    );
+  }
+}
+
+// ═════════════════════════ Widgets ═════════════════════════
+
+class _HeaderDecor extends StatelessWidget {
+  const _HeaderDecor({required this.panelTop, required this.topInset});
+  final double panelTop;
+  final double topInset;
+
+  Widget _dot(double left, double top, double size, double alpha) =>
+      Positioned(
+        left: left,
+        top: top,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: alpha),
           ),
         ),
+      );
+
+  Widget _blob(double? left, double? right, double top, double size) =>
+      Positioned(
+        left: left,
+        right: right,
+        top: top,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: .06),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      children: [
+        _blob(-70, null, panelTop - 110, 210),
+        _blob(null, -80, panelTop - 90, 190),
+        _dot(24, topInset + 14, 4, .75),
+        _dot(55, topInset + 30, 4, .65),
+        _dot(82, topInset + 40, 5, .75),
+        _dot(41, topInset + 58, 5, .7),
       ],
     ),
   );
+}
 
-  Widget _tabs() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-    child: Container(
-      height: 46,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFEBDD),
-        borderRadius: BorderRadius.circular(24),
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.showUnread, required this.onChanged});
+  final bool showUnread;
+  final ValueChanged<bool> onChanged;
+
+  Widget _tab(String label, bool selected, VoidCallback onTap) => Expanded(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        alignment: Alignment.center,
+        decoration: selected
+            ? BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              )
+            : null,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.primary : AppColors.mutedText,
+            fontSize: 16,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
       ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 52,
+    padding: const EdgeInsets.all(5),
+    decoration: BoxDecoration(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(28),
+    ),
+    child: Row(
+      children: [
+        _tab('الكل', !showUnread, () => onChanged(false)),
+        _tab('غير مقروءة', showUnread, () => onChanged(true)),
+      ],
+    ),
+  );
+}
+
+class _NotificationRow extends StatelessWidget {
+  const _NotificationRow({
+    required this.item,
+    required this.unread,
+    required this.onTap,
+  });
+
+  final _NotificationItem item;
+  final bool unread;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: _tab(
-              '\u0627\u0644\u0643\u0644',
-              !showUnread,
-              () => setState(() => showUnread = false),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: unread
+                  ? AppColors.primary.withValues(alpha: .12)
+                  : AppColors.background,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              item.icon,
+              size: 22,
+              color: unread ? AppColors.primary : AppColors.mutedText,
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            child: _tab(
-              '\u063a\u064a\u0631 \u0645\u0642\u0631\u0648\u0621\u0629',
-              showUnread,
-              () => setState(() => showUnread = true),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 16,
+                          fontWeight: unread
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (unread)
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.message,
+                  style: const TextStyle(
+                    color: AppColors.mutedText,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  item.time,
+                  style: const TextStyle(
+                    color: AppColors.mutedText,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     ),
   );
+}
 
-  Widget _tab(String label, bool active, VoidCallback onTap) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      alignment: Alignment.center,
-      decoration: active
-          ? BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(20),
-            )
-          : null,
-      child: Text(
-        label,
-        style: TextStyle(
-          color: active ? Colors.white : AppColors.text,
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 60),
+    child: Column(
+      children: [
+        Icon(
+          Icons.notifications_off_outlined,
+          size: 56,
+          color: AppColors.mutedText,
         ),
-      ),
+        SizedBox(height: 12),
+        Text(
+          'لا توجد إشعارات غير مقروءة',
+          style: TextStyle(
+            color: AppColors.mutedText,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     ),
   );
-
-  List<Widget> _notifications() {
-    final items = [
-      const NotificationTile(
-        title: '\u0637\u0644\u0628 \u0631\u062d\u0644\u0629 \u062c\u062f\u064a\u062f',
-        message: '\u0644\u062f\u064a\u0643 \u0637\u0644\u0628 \u0631\u0643\u0648\u0628 \u062c\u062f\u064a\u062f \u0645\u0646 \u0623\u062d\u0645\u062f \u0645\u062d\u0645\u062f \u0639\u0644\u064a',
-        time: '\u0645\u0646\u0630 2 \u062f\u0642\u0627\u0626\u0642',
-        icon: Icons.directions_car_rounded,
-        unread: true,
-      ),
-      const NotificationTile(
-        title: '\u062a\u0645 \u0642\u0628\u0648\u0644 \u0627\u0644\u0631\u062d\u0644\u0629',
-        message: '\u062a\u0645 \u062a\u0623\u0643\u064a\u062f \u0631\u062d\u0644\u062a\u0643 \u0625\u0644\u0649 \u0627\u0644\u062c\u0627\u0645\u0639\u0629',
-        time: '\u0645\u0646\u0630 15 \u062f\u0642\u064a\u0642\u0629',
-        icon: Icons.check_circle_rounded,
-        unread: true,
-      ),
-      const NotificationTile(
-        title: '\u062a\u0630\u0643\u064a\u0631 \u0628\u0627\u0644\u0631\u062d\u0644\u0629',
-        message: '\u0645\u0648\u0639\u062f \u0631\u062d\u0644\u062a\u0643 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u063a\u062f\u0627 \u0627\u0644\u0633\u0627\u0639\u0629 09:45',
-        time: '\u0623\u0645\u0633',
-        icon: Icons.access_time_rounded,
-      ),
-      const NotificationTile(
-        title: '\u062a\u062d\u062f\u064a\u062b \u0645\u0647\u0645',
-        message: '\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0631\u062d\u0644\u0629 \u0628\u0646\u062c\u0627\u062d',
-        time: '\u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u0645\u0627\u0636\u064a',
-        icon: Icons.info_outline_rounded,
-      ),
-    ];
-    return items
-        .where((item) => !showUnread || item.unread)
-        .map(
-          (item) => NotificationTile(
-            title: item.title,
-            message: item.message,
-            time: item.time,
-            icon: item.icon,
-            unread: allRead ? false : item.unread,
-            onTap: () {},
-          ),
-        )
-        .toList();
-  }
 }

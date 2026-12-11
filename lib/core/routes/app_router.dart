@@ -13,11 +13,13 @@ import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/about/presentation/pages/about_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/past_rides_page.dart';
+import '../../features/profile/presentation/pages/profile_data_page.dart';
 
 abstract final class AppRouter {
   static Route<dynamic>? onGenerateRoute(
     RouteSettings settings,
   ) => switch (settings.name) {
+    '/login' => MaterialPageRoute(builder: (_) => const LoginPage()),
     '/register' => MaterialPageRoute(builder: (_) => const RegisterPage()),
     '/verify' => MaterialPageRoute(builder: (_) => const VerifyPage()),
     '/recovery' => MaterialPageRoute(builder: (_) => const RecoveryPage()),
@@ -41,6 +43,7 @@ abstract final class AppRouter {
     '/onboarding' => MaterialPageRoute(builder: (_) => const OnboardingPage()),
     '/about' => MaterialPageRoute(builder: (_) => const AboutPage()),
     '/profile' => MaterialPageRoute(builder: (_) => const ProfilePage()),
+    '/profile-data' => MaterialPageRoute(builder: (_) => const ProfileDataPage()),
     '/past-rides' => MaterialPageRoute(builder: (_) => const PastRidesPage()),
     '/' => MaterialPageRoute(builder: (_) => const LoginPage()),
     _ => null,

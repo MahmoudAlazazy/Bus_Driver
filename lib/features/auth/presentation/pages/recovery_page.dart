@@ -13,6 +13,9 @@ class RecoveryPage extends StatelessWidget {
     title: AppStrings.recoveryTitle,
     subtitle: AppStrings.recoverySubtitle,
     logo: const AuthLogo(icon: Icons.lock_reset_rounded),
+    imageAsset: 'assets/forget password.png',
+    fillPanel: true,
+    imageInHeader: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -26,6 +29,14 @@ class RecoveryPage extends StatelessWidget {
           icon: Icons.send_rounded,
           onPressed: () =>
               Navigator.pushNamed(context, '/verify', arguments: 'recovery'),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
+          child: const Text(
+            'اذهب إلى صفحة تسجيل الدخول',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     ),

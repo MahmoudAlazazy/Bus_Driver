@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_assets.dart';
 
 class RideRequestDetailsPage extends StatelessWidget {
   const RideRequestDetailsPage({
@@ -10,6 +11,7 @@ class RideRequestDetailsPage extends StatelessWidget {
     required this.passengers,
     required this.minutes,
     required this.avatarColor,
+    this.role = '\u0637\u0627\u0644\u0628',
   });
 
   final String name;
@@ -17,6 +19,7 @@ class RideRequestDetailsPage extends StatelessWidget {
   final int passengers;
   final int minutes;
   final Color avatarColor;
+  final String role;
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -37,7 +40,7 @@ class RideRequestDetailsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
-            _PassengerHeader(name: name, avatarColor: avatarColor),
+            _PassengerHeader(name: name, avatarColor: avatarColor, role: role),
             const SizedBox(height: 10),
             _TripDetails(location: location),
           ],
@@ -48,9 +51,10 @@ class RideRequestDetailsPage extends StatelessWidget {
 }
 
 class _PassengerHeader extends StatelessWidget {
-  const _PassengerHeader({required this.name, required this.avatarColor});
+  const _PassengerHeader({required this.name, required this.avatarColor, required this.role});
   final String name;
   final Color avatarColor;
+  final String role;
 
   @override
   Widget build(BuildContext context) => _Card(
@@ -59,10 +63,8 @@ class _PassengerHeader extends StatelessWidget {
         CircleAvatar(
           radius: 32,
           backgroundColor: avatarColor,
-          child: const Icon(
-            Icons.person_rounded,
-            size: 46,
-            color: Colors.white,
+          backgroundImage: AssetImage(
+            role == '\u062f\u0643\u062a\u0648\u0631' ? AppAssets.doctor : AppAssets.student,
           ),
         ),
         const SizedBox(width: 12),
@@ -78,12 +80,12 @@ class _PassengerHeader extends StatelessWidget {
             color: const Color(0xFFFFC58F),
             borderRadius: BorderRadius.circular(22),
           ),
-          child: const Row(
+          child: Row(
             children: [
               Icon(Icons.school_rounded, size: 20, color: AppColors.text),
               SizedBox(width: 6),
               Text(
-                '\u0637\u0627\u0644\u0628',
+                role,
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ],

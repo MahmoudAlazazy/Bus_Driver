@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -18,7 +20,12 @@ class HomePage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const RouteStations(),
+            const Row(
+              children: [
+                Expanded(child: RouteStations()),
+                _NotificationButton(),
+              ],
+            ),
             const _MapSection(),
             const _RequestsHeader(),
             Expanded(
@@ -46,6 +53,7 @@ class HomePage extends StatelessWidget {
                     passengers: 2,
                     minutes: 5,
                     avatarColor: Color(0xFFD8B9AA),
+                    role: '\u062f\u0643\u062a\u0648\u0631',
                     onTap: () => _openDetails(
                       context,
                       name: 'سارة محمود',
@@ -53,6 +61,7 @@ class HomePage extends StatelessWidget {
                       passengers: 2,
                       minutes: 5,
                       avatarColor: const Color(0xFFD8B9AA),
+                      role: '\u062f\u0643\u062a\u0648\u0631',
                     ),
                   ),
                   RideRequestCard(
@@ -96,6 +105,95 @@ class HomePage extends StatelessWidget {
   );
 }
 
+class _NotificationButton extends StatefulWidget {
+  const _NotificationButton();
+
+  @override
+  State<_NotificationButton> createState() => _NotificationButtonState();
+}
+
+class _NotificationButtonState extends State<_NotificationButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 14, right: 2),
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final progress = _controller.value;
+            final bounce = math.sin(progress * math.pi);
+            final shake = math.sin(progress * math.pi * 6);
+
+            return Transform.translate(
+              offset: Offset(0, -4 * bounce),
+              child: Transform.scale(
+                scale: 1 + (0.08 * bounce),
+                child: Transform.rotate(angle: 0.12 * shake, child: child),
+              ),
+            );
+          },
+          child: IconButton(
+            onPressed: () => Navigator.pushNamed(context, '/notifications'),
+            tooltip: 'الإشعارات',
+            style: IconButton.styleFrom(
+              side: const BorderSide(color: AppColors.border, width: 1.2),
+              shape: const CircleBorder(),
+              backgroundColor: Colors.white,
+            ),
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              color: AppColors.text,
+              size: 29,
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Container(
+            width: 20,
+            height: 20,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Colors.red,
+              shape: BoxShape.circle,
+            ),
+            child: const Text(
+              '3',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 void _openDetails(
   BuildContext context, {
   required String name,
@@ -103,6 +201,7 @@ void _openDetails(
   required int passengers,
   required int minutes,
   required Color avatarColor,
+  String role = '\u0637\u0627\u0644\u0628',
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -117,6 +216,7 @@ void _openDetails(
       passengers: passengers,
       minutes: minutes,
       avatarColor: avatarColor,
+      role: role,
     ),
   );
 }
@@ -280,9 +380,7 @@ class _MapSection extends StatelessWidget {
         MaterialPageRoute(
           builder: (_) => const Directionality(
             textDirection: TextDirection.rtl,
-            child: Scaffold(
-              body: SafeArea(child: RideMap(isActive: false)),
-            ),
+            child: Scaffold(body: SafeArea(child: RideMap(isActive: false))),
           ),
         ),
       );

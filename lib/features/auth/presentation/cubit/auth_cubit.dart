@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dartz/dartz.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/error/failures.dart';
@@ -33,10 +34,18 @@ final class AuthCubit extends Cubit<AuthState> {
   ) async {
     emit(const AuthLoading());
     final result = await action();
-    result.fold(
-      (failure) => emit(AuthFailure(failure.message)),
-      (user) => emit(AuthAuthenticated(user)),
-    );
+    if (result.isLeft()) {
+      emit(AuthFailure(result.swap().getOrElse(() =>
+          const ServerFailure('حدث خطأ أثناء تسجيل الدخول')).message));
+      return;
+    }
+
+    final user = result.getOrElse(() => throw StateError('Missing user'));
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('user_name', user.name);
+    await preferences.setString('user_email', user.email);
+    await preferences.setBool('is_signed_in', true);
+    emit(AuthAuthenticated(user));
   }
 
   Future<void> _runLogout() async {

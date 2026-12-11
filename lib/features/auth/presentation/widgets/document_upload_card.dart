@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
@@ -10,11 +11,15 @@ class DocumentUploadCard extends StatefulWidget {
     required this.subtitle,
     required this.icon,
     this.uploaded = false,
+    this.isProfilePhoto = false,
+    this.onUploaded,
   });
   final String title;
   final String subtitle;
   final IconData icon;
   final bool uploaded;
+  final bool isProfilePhoto;
+  final ValueChanged<XFile>? onUploaded;
 
   @override
   State<DocumentUploadCard> createState() => _DocumentUploadCardState();
@@ -23,6 +28,71 @@ class DocumentUploadCard extends StatefulWidget {
 class _DocumentUploadCardState extends State<DocumentUploadCard> {
   String? _fileName;
   bool _isPicking = false;
+
+  Future<void> _pickProfilePhoto() async {
+    final source = await showDialog<ImageSource>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('إضافة صورة شخصية'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, ImageSource.gallery),
+            child: const Text('اختيار صورة من المعرض'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, ImageSource.camera),
+            child: const Text('التقاط صورة بالكاميرا'),
+          ),
+        ],
+      ),
+    );
+    if (source == null) return;
+    final photo = await ImagePicker().pickImage(source: source, imageQuality: 85);
+    if (photo != null && mounted) {
+      setState(() => _fileName = photo.name);
+      widget.onUploaded?.call(photo);
+    }
+  }
+
+  Future<void> _showSourcePicker() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+              child: Text(
+                'إضافة المستند',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('اختيار من المعرض'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('التقاط صورة بالكاميرا'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final photo = await ImagePicker().pickImage(source: source, imageQuality: 85);
+    if (photo != null && mounted) {
+      setState(() => _fileName = photo.name);
+      widget.onUploaded?.call(photo);
+    }
+  }
 
   Future<void> _pickDocument() async {
     setState(() => _isPicking = true);
@@ -41,7 +111,9 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: _isPicking ? null : _showSourcePicker,
+    child: Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
@@ -65,7 +137,12 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
             color: const Color(0xFFFFE5D0),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(
+          child: widget.isProfilePhoto && _fileName == null
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Image.asset('assets/add photo.jpeg', fit: BoxFit.cover),
+                )
+              : Icon(
             _fileName != null || widget.uploaded
                 ? Icons.check_circle_rounded
                 : widget.icon,
@@ -91,7 +168,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
         ),
         const SizedBox(width: 8),
         IconButton(
-          onPressed: _isPicking ? null : _pickDocument,
+          onPressed: _isPicking ? null : _showSourcePicker,
           tooltip: 'Upload document',
           icon: _isPicking
               ? const SizedBox(
@@ -107,6 +184,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
                 ),
         ),
       ],
+    ),
     ),
   );
 }
