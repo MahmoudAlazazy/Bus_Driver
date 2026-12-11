@@ -39,7 +39,6 @@ class AboutPage extends StatelessWidget {
                       width: double.infinity,
                       child: Column(
                         children: [
-                          
                           const SizedBox(height: 18),
                           Container(
                             width: 86,
@@ -97,9 +96,7 @@ class AboutPage extends StatelessWidget {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
@@ -175,19 +172,18 @@ class _HeaderDecor extends StatelessWidget {
   final double panelTop;
   final double topInset;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
 
@@ -28,10 +29,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadUser() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      final name = preferences.getString('user_name');
-      final phone = preferences.getString('user_phone');
-      final image = preferences.getString('user_image');
+      final storage = GetIt.I<LocalStorage>();
+      final name = storage.getString('user_name');
+      final phone = storage.getString('user_phone');
+      final image = storage.getString('user_image');
       if (!mounted) return;
       setState(() {
         if (name != null && name.trim().isNotEmpty) _name = name.trim();
@@ -45,8 +46,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _logout() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setBool('is_signed_in', false);
+      await GetIt.I<LocalStorage>().setBool('is_signed_in', false);
     } catch (_) {
       // Navigation should still complete if local storage is unavailable.
     }
@@ -98,7 +98,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   width: double.infinity,
                   child: Column(
                     children: [
-                    
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(3),
@@ -163,9 +162,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
@@ -184,7 +181,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       _MenuTile(
                         icon: Icons.person_outline_rounded,
                         title: 'بياناتي',
-                        onTap: () => Navigator.pushNamed(context, '/profile-data'),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/profile-data'),
                       ),
                       _MenuTile(
                         icon: Icons.chat_bubble_outline_rounded,
@@ -259,19 +257,18 @@ class _HeaderDecor extends StatelessWidget {
   final double panelTop;
   final double topInset;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(

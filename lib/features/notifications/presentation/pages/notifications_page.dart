@@ -134,9 +134,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
@@ -171,8 +169,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero,
-                                tapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               child: const Text(
                                 'تحديد الكل كمقروء',
@@ -196,10 +193,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             onTap: () {},
                           ),
                           if (i != visible.length - 1)
-                            const Divider(
-                              height: 1,
-                              color: AppColors.border,
-                            ),
+                            const Divider(height: 1, color: AppColors.border),
                         ],
                     ],
                   ),
@@ -221,19 +215,18 @@ class _HeaderDecor extends StatelessWidget {
   final double panelTop;
   final double topInset;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(

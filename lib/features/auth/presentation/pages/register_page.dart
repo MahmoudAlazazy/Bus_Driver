@@ -3,10 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../widgets/document_upload_card.dart';
 import '../widgets/registration_steps.dart';
 import '../cubit/auth_cubit.dart';
@@ -41,8 +42,10 @@ class _RegisterPageState extends State<RegisterPage> {
     if (step < 2) {
       setState(() => step++);
     } else {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setString('user_phone', phoneController.text.trim());
+      await GetIt.I<LocalStorage>().setString(
+        'user_phone',
+        phoneController.text.trim(),
+      );
       if (!mounted) return;
       await context.read<AuthCubit>().register(
         nameController.text.trim(),
@@ -128,9 +131,7 @@ class _RegisterPageState extends State<RegisterPage> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -285,20 +286,23 @@ class _RegisterPageState extends State<RegisterPage> {
         title: 'بطاقة الرقم القومي',
         subtitle: '(وجه أمامي وخلفي)',
         icon: Icons.badge_outlined,
-        onUploaded: (file) => setState(() => uploadedDocuments['الرقم القومي'] = file),
+        onUploaded: (file) =>
+            setState(() => uploadedDocuments['الرقم القومي'] = file),
       ),
       DocumentUploadCard(
         title: 'رخصة القيادة',
         subtitle: '(وجه أمامي وخلفي)',
         icon: Icons.credit_card_rounded,
-        onUploaded: (file) => setState(() => uploadedDocuments['رخصة القيادة'] = file),
+        onUploaded: (file) =>
+            setState(() => uploadedDocuments['رخصة القيادة'] = file),
       ),
       DocumentUploadCard(
         title: 'الصورة الشخصية',
         subtitle: '(خلفية واضحة)',
         icon: Icons.photo_camera_front_rounded,
         isProfilePhoto: true,
-        onUploaded: (file) => setState(() => uploadedDocuments['الصورة الشخصية'] = file),
+        onUploaded: (file) =>
+            setState(() => uploadedDocuments['الصورة الشخصية'] = file),
       ),
     ],
   );
@@ -357,19 +361,18 @@ class _HeaderDecor extends StatelessWidget {
   const _HeaderDecor({required this.panelTop});
   final double panelTop;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(
@@ -573,9 +576,7 @@ class _PrimaryButton extends StatelessWidget {
         elevation: 0,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -615,7 +616,10 @@ class _ReviewDocument extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.all(10),
-          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
       ],
     ),

@@ -118,8 +118,13 @@ class AuthScaffold extends StatelessWidget {
                     child: Column(
                       children: [
                         if (imageAsset != null && !imageInHeader)
-                          Image.asset(imageAsset!, height: 130, fit: BoxFit.contain),
-                        if (imageAsset != null && !imageInHeader) const SizedBox(height: 10),
+                          Image.asset(
+                            imageAsset!,
+                            height: 130,
+                            fit: BoxFit.contain,
+                          ),
+                        if (imageAsset != null && !imageInHeader)
+                          const SizedBox(height: 10),
                         child,
                       ],
                     ),

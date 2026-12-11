@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../onboarding/presentation/pages/onboarding_page.dart';
 import 'login_page.dart';
@@ -16,18 +17,18 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
-    _resolveEntryPoint();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _resolveEntryPoint();
+    });
   }
 
   Future<void> _resolveEntryPoint() async {
     Widget destination = const LoginPage();
 
     try {
-      final preferences = await SharedPreferences.getInstance().timeout(
-        const Duration(seconds: 3),
-      );
-      final firstRun = preferences.getBool('has_seen_onboarding') != true;
-      final signedIn = preferences.getBool('is_signed_in') == true;
+      final storage = GetIt.I<LocalStorage>();
+      final firstRun = storage.getBool('has_seen_onboarding') != true;
+      final signedIn = storage.getBool('is_signed_in') == true;
       destination = firstRun
           ? const OnboardingPage()
           : signedIn

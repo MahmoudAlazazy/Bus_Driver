@@ -137,9 +137,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -194,9 +192,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                     child: Text(
                                       error!,
                                       style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.error,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error,
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -255,19 +253,18 @@ class _HeaderDecor extends StatelessWidget {
   const _HeaderDecor({required this.panelTop});
   final double panelTop;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(

@@ -46,7 +46,9 @@ class RideRequestCard extends StatelessWidget {
             radius: 31,
             backgroundColor: avatarColor,
             backgroundImage: AssetImage(
-              role == '\u062f\u0643\u062a\u0648\u0631' ? AppAssets.doctor : AppAssets.student,
+              role == '\u062f\u0643\u062a\u0648\u0631'
+                  ? AppAssets.doctor
+                  : AppAssets.student,
             ),
           ),
           const SizedBox(width: 8),

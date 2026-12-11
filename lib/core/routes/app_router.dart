@@ -43,7 +43,9 @@ abstract final class AppRouter {
     '/onboarding' => MaterialPageRoute(builder: (_) => const OnboardingPage()),
     '/about' => MaterialPageRoute(builder: (_) => const AboutPage()),
     '/profile' => MaterialPageRoute(builder: (_) => const ProfilePage()),
-    '/profile-data' => MaterialPageRoute(builder: (_) => const ProfileDataPage()),
+    '/profile-data' => MaterialPageRoute(
+      builder: (_) => const ProfileDataPage(),
+    ),
     '/past-rides' => MaterialPageRoute(builder: (_) => const PastRidesPage()),
     '/' => MaterialPageRoute(builder: (_) => const LoginPage()),
     _ => null,

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
+
 import 'dart:io';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/storage/local_storage.dart';
 
 class ProfileDataPage extends StatefulWidget {
   const ProfileDataPage({super.key});
@@ -25,6 +27,8 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   String? _editingKey;
   final Map<String, String> _drafts = {};
 
+  LocalStorage get _storage => GetIt.I<LocalStorage>();
+
   @override
   void initState() {
     super.initState();
@@ -32,15 +36,15 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   }
 
   Future<void> _loadData() async {
-    final preferences = await SharedPreferences.getInstance();
+    final storage = _storage;
     if (!mounted) return;
     setState(() {
-      _name = preferences.getString('user_name') ?? _notRegistered;
-      _phone = preferences.getString('user_phone') ?? _notRegistered;
-      _email = preferences.getString('user_email') ?? _notRegistered;
-      _identityImage = preferences.getString('identity_image');
-      _licenseImage = preferences.getString('license_image');
-      _profileImage = preferences.getString('profile_image');
+      _name = storage.getString('user_name') ?? _notRegistered;
+      _phone = storage.getString('user_phone') ?? _notRegistered;
+      _email = storage.getString('user_email') ?? _notRegistered;
+      _identityImage = storage.getString('identity_image');
+      _licenseImage = storage.getString('license_image');
+      _profileImage = storage.getString('profile_image');
       _loaded = true;
     });
   }
@@ -51,8 +55,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
       imageQuality: 85,
     );
     if (image == null || !mounted) return;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(key, image.path);
+    await _storage.setString(key, image.path);
     if (!mounted) return;
     setState(() {
       if (key == 'identity_image') _identityImage = image.path;
@@ -67,9 +70,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
         elevation: 24,
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
         contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 22),
@@ -102,8 +103,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
       imageQuality: 85,
     );
     if (image == null || !mounted) return;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('profile_image', image.path);
+    await _storage.setString('profile_image', image.path);
     if (!mounted) return;
     setState(() => _profileImage = image.path);
   }
@@ -131,9 +131,9 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-            onPressed: () => _pickDocument(key),
-            tooltip: 'تعديل الصورة',
-            icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                onPressed: () => _pickDocument(key),
+                tooltip: 'تعديل الصورة',
+                icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
               ),
               IconButton(
                 onPressed: () => _deleteDocument(key),
@@ -151,8 +151,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   Future<void> _saveInlineField(String key, String value) async {
     final cleanValue = value.trim();
     if (cleanValue.isEmpty) return;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(key, cleanValue);
+    await _storage.setString(key, cleanValue);
     if (!mounted) return;
     setState(() {
       if (key == 'user_name') _name = cleanValue;
@@ -162,8 +161,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   }
 
   Future<void> _deleteDocument(String key) async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(key);
+    await _storage.remove(key);
     if (!mounted) return;
     setState(() {
       if (key == 'identity_image') _identityImage = null;
@@ -172,24 +170,22 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   }
 
   Future<void> _updateProfile() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('user_name', _name);
-    await preferences.setString('user_phone', _phone);
-    await preferences.setString('user_email', _email);
+    await _storage.setString('user_name', _name);
+    await _storage.setString('user_phone', _phone);
+    await _storage.setString('user_email', _email);
     if (_identityImage == null) {
-      await preferences.remove('identity_image');
+      await _storage.remove('identity_image');
     } else {
-      await preferences.setString('identity_image', _identityImage!);
+      await _storage.setString('identity_image', _identityImage!);
     }
     if (_licenseImage == null) {
-      await preferences.remove('license_image');
+      await _storage.remove('license_image');
     } else {
-      await preferences.setString('license_image', _licenseImage!);
+      await _storage.setString('license_image', _licenseImage!);
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم تحديث البيانات بنجاح')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('تم تحديث البيانات بنجاح')));
   }
 
   Future<void> _editField(String key, String label, String current) async {
@@ -220,7 +216,10 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
               : TextInputType.text,
           decoration: InputDecoration(
             labelText: label,
-            prefixIcon: const Icon(Icons.edit_rounded, color: AppColors.primary),
+            prefixIcon: const Icon(
+              Icons.edit_rounded,
+              color: AppColors.primary,
+            ),
             filled: true,
             fillColor: AppColors.primary.withValues(alpha: .06),
             border: OutlineInputBorder(
@@ -229,7 +228,10 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -248,8 +250,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
     // لا يتم التخلص منه هنا مباشرة؛ لأن نافذة الحوار قد تكون ما زالت
     // في مرحلة الإغلاق وتستخدم الـ TextField خلال نفس الإطار.
     if (value == null || value.isEmpty || !mounted) return;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(key, value);
+    await _storage.setString(key, value);
     if (!mounted) return;
     setState(() {
       if (key == 'user_name') _name = value;
@@ -294,19 +295,19 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
                   Offstage(
                     offstage: true,
                     child: const Padding(
-                    padding: EdgeInsets.only(top: 18),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        'بياناتي',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
+                      padding: EdgeInsets.only(top: 18),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          'بياناتي',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
                     ),
                   ),
                   PositionedDirectional(
@@ -334,9 +335,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
@@ -361,16 +360,24 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
                                   ltr: fields[i].$4,
                                   missing: fields[i].$2 == _notRegistered,
                                   editable: i != 2,
-                                  editing: _editingKey ==
+                                  editing:
+                                      _editingKey ==
                                       (i == 0 ? 'user_name' : 'user_phone'),
                                   onEdit: () => _startInlineEdit(
                                     i == 0 ? 'user_name' : 'user_phone',
                                   ),
                                   onSave: (value) => _saveInlineField(
                                     i == 0 ? 'user_name' : 'user_phone',
-                                    _drafts[i == 0 ? 'user_name' : 'user_phone'] ?? value,
+                                    _drafts[i == 0
+                                            ? 'user_name'
+                                            : 'user_phone'] ??
+                                        value,
                                   ),
-                                  onDraft: (value) => _drafts[i == 0 ? 'user_name' : 'user_phone'] = value,
+                                  onDraft: (value) =>
+                                      _drafts[i == 0
+                                              ? 'user_name'
+                                              : 'user_phone'] =
+                                          value,
                                 ),
                                 if (i != fields.length - 1)
                                   const Divider(
@@ -435,7 +442,10 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
                     onTap: _pickProfileImage,
                     child: ClipOval(
                       child: _profileImage == null
-                          ? Image.asset('assets/add photo.png', fit: BoxFit.cover)
+                          ? Image.asset(
+                              'assets/add photo.png',
+                              fit: BoxFit.cover,
+                            )
                           : Image.file(File(_profileImage!), fit: BoxFit.cover),
                     ),
                   ),
@@ -518,8 +528,12 @@ class _DataRow extends StatelessWidget {
                 if (editing)
                   TextField(
                     autofocus: true,
-                    controller: TextEditingController(text: missing ? '' : value),
-                    keyboardType: ltr ? TextInputType.phone : TextInputType.text,
+                    controller: TextEditingController(
+                      text: missing ? '' : value,
+                    ),
+                    keyboardType: ltr
+                        ? TextInputType.phone
+                        : TextInputType.text,
                     decoration: const InputDecoration(
                       isDense: true,
                       hintText: 'اكتب القيمة',
@@ -528,10 +542,7 @@ class _DataRow extends StatelessWidget {
                     onSubmitted: onSave,
                   )
                 else if (ltr && !missing)
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: text,
-                  )
+                  Directionality(textDirection: TextDirection.ltr, child: text)
                 else
                   text,
               ],
@@ -565,19 +576,18 @@ class _HeaderDecor extends StatelessWidget {
   final double panelTop;
   final double topInset;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(

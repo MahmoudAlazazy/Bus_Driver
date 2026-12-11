@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 
 class _OnboardingData {
@@ -54,8 +55,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> finish() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool('has_seen_onboarding', true);
+    await GetIt.I<LocalStorage>().setBool('has_seen_onboarding', true);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => const LoginPage()),
@@ -160,9 +160,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(40),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -274,19 +272,18 @@ class _HeaderDecor extends StatelessWidget {
   final double panelTop;
   final double topInset;
 
-  Widget _dot(double left, double top, double size, double alpha) =>
-      Positioned(
-        left: left,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: alpha),
-          ),
-        ),
-      );
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _blob(double? left, double? right, double top, double size) =>
       Positioned(

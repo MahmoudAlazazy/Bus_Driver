@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -27,9 +26,9 @@ class DocumentUploadCard extends StatefulWidget {
 
 class _DocumentUploadCardState extends State<DocumentUploadCard> {
   String? _fileName;
-  bool _isPicking = false;
+  static const _isPicking = false;
 
-  Future<void> _pickProfilePhoto() async {
+  /* Future<void> _pickProfilePhoto() async {
     final source = await showDialog<ImageSource>(
       context: context,
       builder: (context) => SimpleDialog(
@@ -52,7 +51,7 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
       setState(() => _fileName = photo.name);
       widget.onUploaded?.call(photo);
     }
-  }
+  } */
 
   Future<void> _showSourcePicker() async {
     final source = await showModalBottomSheet<ImageSource>(
@@ -87,14 +86,17 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
       ),
     );
     if (source == null || !mounted) return;
-    final photo = await ImagePicker().pickImage(source: source, imageQuality: 85);
+    final photo = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 85,
+    );
     if (photo != null && mounted) {
       setState(() => _fileName = photo.name);
       widget.onUploaded?.call(photo);
     }
   }
 
-  Future<void> _pickDocument() async {
+  /* Future<void> _pickDocument() async {
     setState(() => _isPicking = true);
     try {
       final result = await FilePicker.pickFiles(
@@ -108,83 +110,89 @@ class _DocumentUploadCardState extends State<DocumentUploadCard> {
     } finally {
       if (mounted) setState(() => _isPicking = false);
     }
-  }
+  } */
 
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: _isPicking ? null : _showSourcePicker,
     child: Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x12000000),
-          blurRadius: 7,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFE5D0),
-            borderRadius: BorderRadius.circular(13),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 7,
+            offset: Offset(0, 3),
           ),
-          child: widget.isProfilePhoto && _fileName == null
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
-                  child: Image.asset('assets/add photo.jpeg', fit: BoxFit.cover),
-                )
-              : Icon(
-            _fileName != null || widget.uploaded
-                ? Icons.check_circle_rounded
-                : widget.icon,
-            color: AppColors.primary,
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFE5D0),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: widget.isProfilePhoto && _fileName == null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Image.asset(
+                      'assets/add photo.jpeg',
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Icon(
+                    _fileName != null || widget.uploaded
+                        ? Icons.check_circle_rounded
+                        : widget.icon,
+                    color: AppColors.primary,
+                  ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 3),
-              Text(
-                _fileName ?? widget.subtitle,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.mutedText,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  widget.title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        IconButton(
-          onPressed: _isPicking ? null : _showSourcePicker,
-          tooltip: 'Upload document',
-          icon: _isPicking
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  _fileName != null
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.upload_file_rounded,
-                  color: AppColors.primary,
+                const SizedBox(height: 3),
+                Text(
+                  _fileName ?? widget.subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.mutedText,
+                  ),
                 ),
-        ),
-      ],
-    ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: _isPicking ? null : _showSourcePicker,
+            tooltip: 'Upload document',
+            icon: _isPicking
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    _fileName != null
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.upload_file_rounded,
+                    color: AppColors.primary,
+                  ),
+          ),
+        ],
+      ),
     ),
   );
 }

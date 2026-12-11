@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:busdriver/app.dart';
+import 'package:busdriver/core/di/injection_container.dart';
 
 void main() {
   testWidgets('shows onboarding screen on first launch', (tester) async {
     SharedPreferences.setMockInitialValues({});
+    await initDependencies();
     await tester.pumpWidget(const App());
     await tester.pumpAndSettle();
     expect(

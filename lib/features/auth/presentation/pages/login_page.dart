@@ -44,101 +44,102 @@ class _LoginPageState extends State<LoginPage> {
         if (state is AuthAuthenticated) {
           Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
         } else if (state is AuthFailure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(state.message)));
         }
       },
       child: Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppColors.primary,
-        body: Stack(
-          children: [
-            // ───────── Header ─────────
-            Container(
-              height: panelTop + 40,
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [AppColors.primaryDark, AppColors.primary],
-                ),
-              ),
-            ),
-            _HeaderDecor(panelTop: panelTop),
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Image.asset(
-                        'assets/WhatsApp Image 2026-12-06 at 1.47.22 AM.png',
-                        height: 160,
-                        fit: BoxFit.contain,
-                      ),
-                      const SizedBox(height: 22),
-                      const Text(
-                        AppStrings.welcome,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        AppStrings.loginSubtitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: AppColors.primary,
+          body: Stack(
+            children: [
+              // ───────── Header ─────────
+              Container(
+                height: panelTop + 40,
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [AppColors.primaryDark, AppColors.primary],
                   ),
                 ),
               ),
-            ),
-
-            // ───────── White panel ─────────
-            Positioned(
-              top: panelTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
-                    child: _LoginPanel(
-                      emailController: emailController,
-                      passwordController: passwordController,
-                      remember: remember,
-                      obscurePassword: obscurePassword,
-                      onRememberChanged: (value) =>
-                          setState(() => remember = value),
-                      onPasswordVisibilityChanged: () =>
-                          setState(() => obscurePassword = !obscurePassword),
-                      onLogin: _login,
+              _HeaderDecor(panelTop: panelTop),
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          'assets/WhatsApp Image 2026-12-06 at 1.47.22 AM.png',
+                          height: 160,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(height: 22),
+                        const Text(
+                          AppStrings.welcome,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          AppStrings.loginSubtitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+
+              // ───────── White panel ─────────
+              Positioned(
+                top: panelTop,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(40),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                      child: _LoginPanel(
+                        emailController: emailController,
+                        passwordController: passwordController,
+                        remember: remember,
+                        obscurePassword: obscurePassword,
+                        onRememberChanged: (value) =>
+                            setState(() => remember = value),
+                        onPasswordVisibilityChanged: () =>
+                            setState(() => obscurePassword = !obscurePassword),
+                        onLogin: _login,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

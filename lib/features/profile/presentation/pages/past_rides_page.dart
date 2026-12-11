@@ -160,14 +160,25 @@ class _PastRideCardState extends State<_PastRideCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(widget.station, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                        Text(
+                          widget.station,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
                         const SizedBox(height: 4),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.access_time_rounded, size: 14, color: AppColors.mutedText),
+                            const Icon(
+                              Icons.access_time_rounded,
+                              size: 14,
+                              color: AppColors.mutedText,
+                            ),
                             const SizedBox(width: 4),
-                            Text(widget.time, style: Theme.of(context).textTheme.bodySmall),
+                            Text(
+                              widget.time,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ],
                         ),
                       ],
@@ -245,7 +256,9 @@ class _PassengerTile extends StatelessWidget {
           radius: 20,
           backgroundColor: AppColors.avatarBackground,
           backgroundImage: AssetImage(
-            passenger.role == '\u062f\u0643\u062a\u0648\u0631' ? AppAssets.doctor : AppAssets.student,
+            passenger.role == '\u062f\u0643\u062a\u0648\u0631'
+                ? AppAssets.doctor
+                : AppAssets.student,
           ),
         ),
         const SizedBox(width: 9),

@@ -1,9 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dartz/dartz.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/storage/local_storage.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
@@ -15,11 +15,13 @@ final class AuthCubit extends Cubit<AuthState> {
     required this._login,
     required this._register,
     required this._logout,
+    required this._storage,
   }) : super(const AuthInitial());
 
   final LoginUseCase _login;
   final RegisterUseCase _register;
   final LogoutUseCase _logout;
+  final LocalStorage _storage;
 
   Future<void> login(String email, String password) =>
       _run(() => _login(LoginParams(email: email, password: password)));
@@ -35,16 +37,23 @@ final class AuthCubit extends Cubit<AuthState> {
     emit(const AuthLoading());
     final result = await action();
     if (result.isLeft()) {
-      emit(AuthFailure(result.swap().getOrElse(() =>
-          const ServerFailure('حدث خطأ أثناء تسجيل الدخول')).message));
+      emit(
+        AuthFailure(
+          result
+              .swap()
+              .getOrElse(
+                () => const ServerFailure('حدث خطأ أثناء تسجيل الدخول'),
+              )
+              .message,
+        ),
+      );
       return;
     }
 
     final user = result.getOrElse(() => throw StateError('Missing user'));
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('user_name', user.name);
-    await preferences.setString('user_email', user.email);
-    await preferences.setBool('is_signed_in', true);
+    await _storage.setString('user_name', user.name);
+    await _storage.setString('user_email', user.email);
+    await _storage.setBool('is_signed_in', true);
     emit(AuthAuthenticated(user));
   }
 

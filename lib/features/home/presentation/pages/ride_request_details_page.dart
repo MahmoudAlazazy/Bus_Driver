@@ -51,7 +51,11 @@ class RideRequestDetailsPage extends StatelessWidget {
 }
 
 class _PassengerHeader extends StatelessWidget {
-  const _PassengerHeader({required this.name, required this.avatarColor, required this.role});
+  const _PassengerHeader({
+    required this.name,
+    required this.avatarColor,
+    required this.role,
+  });
   final String name;
   final Color avatarColor;
   final String role;
@@ -64,7 +68,9 @@ class _PassengerHeader extends StatelessWidget {
           radius: 32,
           backgroundColor: avatarColor,
           backgroundImage: AssetImage(
-            role == '\u062f\u0643\u062a\u0648\u0631' ? AppAssets.doctor : AppAssets.student,
+            role == '\u062f\u0643\u062a\u0648\u0631'
+                ? AppAssets.doctor
+                : AppAssets.student,
           ),
         ),
         const SizedBox(width: 12),
@@ -84,10 +90,7 @@ class _PassengerHeader extends StatelessWidget {
             children: [
               Icon(Icons.school_rounded, size: 20, color: AppColors.text),
               SizedBox(width: 6),
-              Text(
-                role,
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
+              Text(role, style: TextStyle(fontWeight: FontWeight.w900)),
             ],
           ),
         ),
