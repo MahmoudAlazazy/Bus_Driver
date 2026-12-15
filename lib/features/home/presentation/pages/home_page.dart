@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
@@ -31,13 +32,27 @@ class HomePage extends StatelessWidget {
               final trip = home?.currentTrip;
               return Column(
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Expanded(child: RouteStations()),
-                      _NotificationButton(),
+                      Expanded(
+                        child: RouteStations(
+                          stations: [
+                            for (final station in state.stations) station.name,
+                          ],
+                        ),
+                      ),
+                      const _NotificationButton(),
                     ],
                   ),
-                  const _MapSection(),
+                  _MapSection(
+                    driver: home != null && home.hasLocation
+                        ? LatLng(home.lat!, home.lng!)
+                        : null,
+                    stations: [
+                      for (final station in state.stations)
+                        LatLng(station.lat, station.lng),
+                    ],
+                  ),
                   _DutyBar(state: state),
                   if (trip != null) _TripBanner(trip: trip),
                   const _RequestsHeader(),
@@ -347,7 +362,10 @@ class _NotificationButtonState extends State<_NotificationButton>
 }
 
 class _MapSection extends StatelessWidget {
-  const _MapSection();
+  const _MapSection({this.driver, this.stations = const []});
+
+  final LatLng? driver;
+  final List<LatLng> stations;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -355,9 +373,18 @@ class _MapSection extends StatelessWidget {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const Directionality(
+          builder: (_) => Directionality(
             textDirection: TextDirection.rtl,
-            child: Scaffold(body: SafeArea(child: RideMap(isActive: false))),
+            child: Scaffold(
+              body: SafeArea(
+                child: RideMap(
+                  isActive: false,
+                  driver: driver,
+                  route: stations,
+                  stations: stations,
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -372,7 +399,12 @@ class _MapSection extends StatelessWidget {
           bottom: Radius.circular(26),
         ),
       ),
-      child: const RideMap(isActive: false),
+      child: RideMap(
+        isActive: false,
+        driver: driver,
+        route: stations,
+        stations: stations,
+      ),
     ),
   );
 }

@@ -1,6 +1,7 @@
 import '../../../notifications/domain/entities/driver_notification.dart';
 import '../../../profile/domain/entities/past_ride.dart';
 import '../entities/driver_home.dart';
+import '../entities/route_station.dart';
 
 abstract interface class DriverRepository {
   /// The driver's own dashboard: status, current trip, waiting requests, today.
@@ -16,6 +17,9 @@ abstract interface class DriverRepository {
   Future<void> answerRequest(String requestId, {required bool accept});
 
   /// Moves the current trip forward.
+  /// The stations of one route, in order.
+  Future<List<RouteStation>> routeStations(String routeId);
+
   /// The driver's notifications, newest first.
   Future<List<DriverNotification>> notifications();
 

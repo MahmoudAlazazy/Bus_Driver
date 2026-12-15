@@ -2,6 +2,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../notifications/domain/entities/driver_notification.dart';
 import '../../../profile/domain/entities/past_ride.dart';
 import '../../domain/entities/driver_home.dart';
+import '../../domain/entities/route_station.dart';
 import '../../domain/repositories/driver_repository.dart';
 
 /// Everything the driver screens need, read from the Wasalni API. Numbers are
@@ -59,6 +60,25 @@ final class DriverApiRepository implements DriverRepository {
     await _api.post(
       '/driver/requests/$requestId/${accept ? 'accept' : 'decline'}',
     );
+  }
+
+  @override
+  Future<List<RouteStation>> routeStations(String routeId) async {
+    final data = await _api.get('/routes/$routeId');
+    final stations = ((data['route'] as Map<String, dynamic>?)?['stations'] as List<dynamic>?) ??
+        (data['stations'] as List<dynamic>? ?? const []);
+    return stations
+        .map((raw) {
+          final json = raw as Map<String, dynamic>;
+          return RouteStation(
+            name: _text(json['name']),
+            lat: _number(json['lat']) ?? 0,
+            lng: _number(json['lng']) ?? 0,
+            sequence: _whole(json['sequence']),
+          );
+        })
+        .where((station) => station.lat != 0 && station.lng != 0)
+        .toList();
   }
 
   @override
@@ -138,6 +158,7 @@ final class DriverApiRepository implements DriverRepository {
     return DriverTrip(
       id: _text(raw['id']),
       status: _text(raw['status']),
+      routeId: _text(route['id']),
       routeName: _text(route['name']),
       routeCode: _text(route['code']),
       plate: _text(vehicle['plate_number']),

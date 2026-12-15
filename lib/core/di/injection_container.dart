@@ -47,6 +47,7 @@ Future<void> initDependencies() async {
     ..registerLazySingleton<DriverRepository>(() => DriverApiRepository(sl()))
     ..registerFactory(
       () => HomeCubit(
+        repository: sl(),
         loadHome: LoadDriverHome(sl()),
         setOnline: SetDriverOnline(sl()),
         answer: AnswerRideRequest(sl()),

@@ -3,15 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 
 class RouteStations extends StatelessWidget {
-  const RouteStations({super.key});
+  const RouteStations({super.key, this.stations = const []});
 
-  static const stations = [
-    'البوابة الرئيسية',
-    'كلية الهندسة',
-    'ميدان الجزيرة',
-    'محطة الدقي',
-    'مدينة نصر',
-  ];
+  /// The stops of the route the driver is running, as the API lists them.
+  final List<String> stations;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -28,9 +23,11 @@ class RouteStations extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        itemCount: stations.length,
+        itemCount: stations.isEmpty ? 1 : stations.length,
         separatorBuilder: (_, _) => const _RouteSeparator(),
-        itemBuilder: (_, index) => _StationItem(name: stations[index]),
+        itemBuilder: (_, index) => _StationItem(
+          name: stations.isEmpty ? 'مفيش خط شغّال دلوقتي' : stations[index],
+        ),
       ),
     ),
   );

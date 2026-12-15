@@ -34,6 +34,7 @@ class DriverTrip {
   const DriverTrip({
     required this.id,
     required this.status,
+    required this.routeId,
     required this.routeName,
     required this.routeCode,
     required this.plate,
@@ -44,6 +45,7 @@ class DriverTrip {
 
   final String id;
   final String status;
+  final String routeId;
   final String routeName;
   final String routeCode;
   final String plate;

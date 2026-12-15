@@ -4,78 +4,76 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
 
+/// The map the driver sees: where the bus actually is, the route it runs and
+/// the stations on it. Nothing is drawn when the server has no position yet.
 class RideMap extends StatelessWidget {
-  const RideMap({super.key, required this.isActive});
+  const RideMap({
+    super.key,
+    required this.isActive,
+    this.driver,
+    this.route = const [],
+    this.stations = const [],
+  });
+
   final bool isActive;
-
-  static const _driver = LatLng(30.0444, 31.2357);
-  static const _route = [
-    _driver,
-    LatLng(30.0462, 31.2350),
-    LatLng(30.0484, 31.2340),
-    LatLng(30.0504, 31.2329),
-    LatLng(30.0522, 31.2318),
-  ];
-
-  static const _passengers = [
-    LatLng(30.0462, 31.2350),
-    LatLng(30.0484, 31.2340),
-    LatLng(30.0504, 31.2329),
-    LatLng(30.0522, 31.2318),
-  ];
+  final LatLng? driver;
+  final List<LatLng> route;
+  final List<LatLng> stations;
 
   @override
-  Widget build(BuildContext context) => FlutterMap(
-    options: const MapOptions(initialCenter: _driver, initialZoom: 13.5),
-    children: [
-      TileLayer(
-        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: 'com.waselny.busdriver',
-      ),
-      PolylineLayer(
-        polylines: [
-          Polyline(points: _route, color: AppColors.primary, strokeWidth: 5),
-        ],
-      ),
-      MarkerLayer(
-        markers: [
-          Marker(
-            point: _driver,
-            width: 52,
-            height: 52,
-            child: _Marker(
-              icon: isActive
-                  ? Icons.directions_bus_filled_rounded
-                  : Icons.person_rounded,
-            ),
+  Widget build(BuildContext context) {
+    final here = driver;
+    if (here == null) {
+      return Container(
+        color: AppColors.background,
+        alignment: Alignment.center,
+        child: const Text(
+          'بنحدد موقع الأتوبيس',
+          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.mutedText),
+        ),
+      );
+    }
+    return FlutterMap(
+      options: MapOptions(initialCenter: here, initialZoom: 14),
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'busdriver',
+        ),
+        if (route.length > 1)
+          PolylineLayer(
+            polylines: [
+              Polyline(points: route, strokeWidth: 4, color: AppColors.primary),
+            ],
           ),
-          ..._passengers.map(
-            (passenger) => Marker(
-              point: passenger,
-              width: 42,
-              height: 42,
-              child: const _Marker(icon: Icons.person_rounded),
+        MarkerLayer(
+          markers: [
+            for (final station in stations)
+              Marker(
+                point: station,
+                width: 16,
+                height: 16,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.primary, width: 3),
+                  ),
+                ),
+              ),
+            Marker(
+              point: here,
+              width: 44,
+              height: 44,
+              child: const Icon(
+                Icons.directions_bus_rounded,
+                color: AppColors.primary,
+                size: 36,
+              ),
             ),
-          ),
-        ],
-      ),
-      const RichAttributionWidget(
-        attributions: [TextSourceAttribution('OpenStreetMap contributors')],
-      ),
-    ],
-  );
-}
-
-class _Marker extends StatelessWidget {
-  const _Marker({required this.icon});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: AppColors.primary,
-      shape: BoxShape.circle,
-    ),
-    child: Icon(icon, color: Colors.white, size: 28),
-  );
+          ],
+        ),
+      ],
+    );
+  }
 }

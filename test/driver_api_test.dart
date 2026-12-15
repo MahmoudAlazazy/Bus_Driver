@@ -175,6 +175,20 @@ void main() {
     expect(status, isNot('approved'), reason: 'a fresh application waits for review');
   });
 
+  test('the route stations come back with coordinates for the map', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final repo = DriverApiRepository(driver);
+    final home = await repo.home();
+    final routeId = home.currentTrip?.routeId;
+    expect(routeId, isNotNull, reason: 'the driver is on a trip with a route');
+
+    final stations = await repo.routeStations(routeId!);
+    expect(stations, isNotEmpty);
+    expect(stations.first.name, isNotEmpty);
+    expect(stations.first.lat, isNot(0));
+    expect(stations.first.lng, isNot(0));
+  });
+
   test('declining leaves the ride with the passenger', () async {
     final driver = await _signedIn('driver1@wasalni.local');
     final repo = DriverApiRepository(driver);
