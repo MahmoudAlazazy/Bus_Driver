@@ -380,6 +380,12 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     tester.takeException();
     await _shoot(tester, '/tmp/driver_screen_profile.png');
+    // Scrolled to the end: the last row has to sit clear of the bar, which is
+    // what the padding is for.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await tester.pump(const Duration(milliseconds: 400));
+    tester.takeException();
+    await _shoot(tester, '/tmp/driver_screen_profile_bottom.png');
   });
 
   testWidgets('past rides renders the live finished trips', (tester) async {
