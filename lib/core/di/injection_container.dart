@@ -22,6 +22,8 @@ import '../../features/profile/domain/usecases/load_past_rides.dart';
 import '../../features/profile/presentation/cubit/past_rides_cubit.dart';
 import '../network/api_client.dart';
 import '../storage/local_storage.dart';
+import '../../features/auth/domain/usecases/resend_code_usecase.dart';
+import '../../features/auth/domain/usecases/verify_email_usecase.dart';
 
 final sl = GetIt.instance;
 
@@ -44,6 +46,8 @@ Future<void> initDependencies() async {
     ..registerLazySingleton(() => RegisterUseCase(sl()))
     ..registerLazySingleton(() => LogoutUseCase(sl()))
     ..registerLazySingleton(() => CurrentUserUseCase(sl()))
+    ..registerLazySingleton(() => VerifyEmailUseCase(sl()))
+    ..registerLazySingleton(() => ResendCodeUseCase(sl()))
     ..registerLazySingleton<DriverRepository>(() => DriverApiRepository(sl()))
     ..registerFactory(
       () => HomeCubit(

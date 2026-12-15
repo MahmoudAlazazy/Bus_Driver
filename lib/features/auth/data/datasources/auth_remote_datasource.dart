@@ -8,6 +8,12 @@ abstract interface class AuthRemoteDataSource {
     required String password,
     required String phone,
   });
+  /// Confirms the code the server emailed and keeps the session it returns.
+  Future<UserModel> verifyEmail({required String email, required String code});
+
+  /// Asks for a fresh verification code.
+  Future<void> resendCode(String email);
+
   Future<void> logout();
   Future<UserModel> currentUser();
 

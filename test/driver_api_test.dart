@@ -224,4 +224,24 @@ void main() {
     expect(after.incomingRequests.where((r) => r.id == requestId), isEmpty);
     // A declined request is already closed by the server; there is nothing to cancel.
   });
+
+  test('verification: a fresh driver can ask for a code, and a wrong code is refused', () async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final api = ApiClient(baseUrl: _baseUrl);
+    final auth = AuthApiRemoteDataSource(api);
+    final email = 'driver$stamp@example.com';
+    await auth.register(
+      name: 'سائق جديد',
+      email: email,
+      password: 'Driver!2026',
+      phone: '012${stamp.toString().substring(stamp.toString().length - 8)}',
+    );
+
+    await auth.resendCode(email);
+
+    await expectLater(
+      auth.verifyEmail(email: email, code: '000000'),
+      throwsA(isA<ApiException>()),
+    );
+  });
 }

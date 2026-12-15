@@ -56,7 +56,7 @@ class _RegisterPageState extends State<RegisterPage> {
       if (!mounted) return;
       await _sendDocuments();
       if (!mounted) return;
-      Navigator.pushNamed(context, '/verify', arguments: 'register');
+      Navigator.pushNamed(context, '/verify', arguments: emailController.text.trim());
     }
   }
 

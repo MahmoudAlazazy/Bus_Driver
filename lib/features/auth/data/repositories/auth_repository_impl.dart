@@ -32,6 +32,18 @@ final class AuthRepositoryImpl implements AuthRepository {
   );
 
   @override
+  Future<Either<Failure, UserEntity>> verifyEmail({
+    required String email,
+    required String code,
+  }) => _guard(() => _dataSource.verifyEmail(email: email, code: code));
+
+  @override
+  Future<Either<Failure, Unit>> resendCode(String email) => _guard(() async {
+    await _dataSource.resendCode(email);
+    return unit;
+  });
+
+  @override
   Future<Either<Failure, Unit>> logout() => _guard(() async {
     await _dataSource.logout();
     return unit;

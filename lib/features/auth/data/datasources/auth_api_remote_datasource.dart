@@ -46,6 +46,23 @@ final class AuthApiRemoteDataSource implements AuthRemoteDataSource {
   }
 
   @override
+  Future<UserModel> verifyEmail({
+    required String email,
+    required String code,
+  }) async {
+    final data = await _api.post(
+      '/auth/verify-email',
+      body: {'email': email.trim(), 'code': code.trim()},
+    );
+    await _api.saveSession(data);
+    return UserModel.fromJson(_user(data));
+  }
+
+  @override
+  Future<void> resendCode(String email) =>
+      _api.post('/auth/resend-code', body: {'email': email.trim()});
+
+  @override
   Future<void> logout() async {
     try {
       await _api.post('/auth/logout');

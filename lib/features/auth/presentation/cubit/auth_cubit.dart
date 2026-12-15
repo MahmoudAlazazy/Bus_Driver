@@ -9,6 +9,8 @@ import '../../domain/usecases/current_user_usecase.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
 import '../../domain/usecases/register_usecase.dart';
+import '../../domain/usecases/resend_code_usecase.dart';
+import '../../domain/usecases/verify_email_usecase.dart';
 import 'auth_state.dart';
 
 final class AuthCubit extends Cubit<AuthState> {
@@ -17,6 +19,8 @@ final class AuthCubit extends Cubit<AuthState> {
     required this._register,
     required this._logout,
     required this._currentUser,
+    required this._verifyEmail,
+    required this._resendCode,
     required this._storage,
   }) : super(const AuthInitial());
 
@@ -24,6 +28,8 @@ final class AuthCubit extends Cubit<AuthState> {
   final RegisterUseCase _register;
   final LogoutUseCase _logout;
   final CurrentUserUseCase _currentUser;
+  final VerifyEmailUseCase _verifyEmail;
+  final ResendCodeUseCase _resendCode;
   final LocalStorage _storage;
 
   Future<void> login(String email, String password) =>
@@ -52,6 +58,16 @@ final class AuthCubit extends Cubit<AuthState> {
       (user) => emit(AuthAuthenticated(user)),
     );
   }
+  /// Confirms the emailed code; on success the driver is signed in.
+  Future<void> verifyEmail(String email, String code) =>
+      _run(() => _verifyEmail(VerifyEmailParams(email: email, code: code)));
+
+  /// Asks the server for a new code. The screen shows the outcome itself.
+  Future<String?> resendCode(String email) async {
+    final result = await _resendCode(email);
+    return result.fold((failure) => failure.message, (_) => null);
+  }
+
   Future<void> logout() => _runLogout();
 
   Future<void> _run(
