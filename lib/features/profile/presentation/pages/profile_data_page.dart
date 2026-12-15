@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+
+import '../../../auth/data/datasources/auth_remote_datasource.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'dart:io';
@@ -151,6 +153,17 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   Future<void> _saveInlineField(String key, String value) async {
     final cleanValue = value.trim();
     if (cleanValue.isEmpty) return;
+    try {
+      await GetIt.I<AuthRemoteDataSource>().updateProfile(
+        fullName: key == 'user_name' ? cleanValue : null,
+        phone: key == 'user_phone' ? cleanValue : null,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+      return;
+    }
     await _storage.setString(key, cleanValue);
     if (!mounted) return;
     setState(() {
@@ -170,6 +183,17 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   }
 
   Future<void> _updateProfile() async {
+    try {
+      await GetIt.I<AuthRemoteDataSource>().updateProfile(
+        fullName: _name,
+        phone: _phone,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+      return;
+    }
     await _storage.setString('user_name', _name);
     await _storage.setString('user_phone', _phone);
     await _storage.setString('user_email', _email);

@@ -62,6 +62,18 @@ final class AuthApiRemoteDataSource implements AuthRemoteDataSource {
   }
 
   @override
+  Future<UserModel> updateProfile({String? fullName, String? phone}) async {
+    final data = await _api.patch(
+      '/auth/me',
+      body: {
+        if (fullName != null && fullName.trim().isNotEmpty) 'full_name': fullName.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      },
+    );
+    return UserModel.fromJson(_user(data));
+  }
+
+  @override
   Future<String> uploadDocument({
     required String filename,
     required String mimeType,

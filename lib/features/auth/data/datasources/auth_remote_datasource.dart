@@ -11,6 +11,9 @@ abstract interface class AuthRemoteDataSource {
   Future<void> logout();
   Future<UserModel> currentUser();
 
+  /// Updates the fields the driver can change on their own account.
+  Future<UserModel> updateProfile({String? fullName, String? phone});
+
   /// Sends one document to the server and returns the URL it can be read from.
   Future<String> uploadDocument({
     required String filename,
