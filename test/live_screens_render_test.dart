@@ -49,6 +49,83 @@ import 'package:busdriver/features/profile/presentation/pages/profile_page.dart'
 
 const _shotKey = Key('shot');
 
+/// Answers every request with a 404, like the server does for a photo that is
+/// not there. Used to make a dead avatar URL fail for real in a render test.
+class _MissingOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _MissingClient();
+}
+
+class _MissingClient implements HttpClient {
+  @override
+  bool autoUncompress = true;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _MissingRequest();
+
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) async =>
+      _MissingRequest();
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _MissingRequest implements HttpClientRequest {
+  @override
+  final HttpHeaders headers = _MissingHeaders();
+
+  @override
+  Future<HttpClientResponse> close() async => _MissingResponse();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _MissingResponse implements HttpClientResponse {
+  static final Uint8List _body =
+      Uint8List.fromList('{"error":"not_found"}'.codeUnits);
+
+  @override
+  int get statusCode => 404;
+
+  @override
+  int get contentLength => _body.length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  HttpHeaders get headers => _MissingHeaders();
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => Stream<List<int>>.value(_body).listen(
+    onData,
+    onError: onError,
+    onDone: onDone,
+    cancelOnError: cancelOnError,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _MissingHeaders implements HttpHeaders {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+
+
 /// Serves the avatar PNG the demo account points at, so the render shows the
 /// photo painting instead of a blank circle the test's missing network causes.
 class _PngClient implements HttpClient {
@@ -450,6 +527,40 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     tester.takeException();
     await _shoot(tester, '/tmp/driver_screen_profile.png');
+  });
+
+  testWidgets('a dead photo URL falls back to the person icon', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    // The account payload points avatar_url at a URL the server answers with a
+    // 404, so the photo cannot decode and the avatar has to fall back.
+    final api = ApiClient(
+      httpClient: _LivePayloads({
+        '/auth/me': '/tmp/live/driver_me_broken.json',
+        '/driver/application': '/tmp/live/driver_application.json',
+      }),
+      baseUrl: 'https://live.test/api/v1',
+    );
+    GetIt.I.registerSingleton<AuthRemoteDataSource>(AuthApiRemoteDataSource(api));
+
+    final brokenUrl =
+        (jsonDecode(File('/tmp/live/driver_me_broken.json').readAsStringSync())
+                as Map<String, dynamic>)['data']['user']['avatar_url'] as String;
+    HttpOverrides.global = _MissingOverrides();
+    addTearDown(() => HttpOverrides.global = null);
+
+    await tester.pumpWidget(_wrap(const ProfilePage()));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    tester.takeException();
+
+    final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar).first);
+    expect(avatar.backgroundImage, isNull, reason: 'the dead photo must be dropped');
+    expect(avatar.child, isA<Icon>(), reason: 'the person icon takes its place');
+    await _shoot(tester, '/tmp/driver_screen_profile_broken.png');
   });
 
   testWidgets('past rides renders the live finished trips', (tester) async {

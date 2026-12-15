@@ -125,10 +125,14 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: CircleAvatar(
                           radius: 42,
                           backgroundColor: AppColors.background,
-                          onBackgroundImageError: (_, _) {
-                            if (!mounted || _avatarBroken) return;
-                            setState(() => _avatarBroken = true);
-                          },
+                          // CircleAvatar asserts that an error handler comes
+                          // with an image, so both switch off together.
+                          onBackgroundImageError: _imageUrl == null || _avatarBroken
+                              ? null
+                              : (_, _) {
+                                  if (!mounted) return;
+                                  setState(() => _avatarBroken = true);
+                                },
                           backgroundImage: _imageUrl == null || _avatarBroken
                               ? null
                               : NetworkImage(_imageUrl!),
