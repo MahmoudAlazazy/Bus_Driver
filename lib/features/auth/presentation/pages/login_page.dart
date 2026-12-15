@@ -37,7 +37,10 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final topInset = MediaQuery.paddingOf(context).top;
-    final panelTop = math.max(size.height * .265, topInset + 172);
+    // The white panel has to start below the welcome text, not over it: the
+    // header holds a 160-high logo, the headline and two lines of subtitle, so
+    // 172 left the last line half hidden behind the card.
+    final panelTop = math.max(size.height * .265, topInset + 300);
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
