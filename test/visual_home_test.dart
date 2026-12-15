@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:busdriver/core/theme/app_theme.dart';
-import 'package:busdriver/features/home/data/driver_location_sender.dart';
 import 'package:busdriver/features/home/domain/entities/driver_home.dart';
 import 'package:busdriver/features/profile/domain/entities/past_ride.dart';
 import 'package:busdriver/features/home/domain/entities/route_station.dart';
@@ -27,10 +26,10 @@ import 'package:busdriver/features/notifications/domain/entities/driver_notifica
 import 'package:busdriver/shared/widgets/ride_map.dart';
 
 const _shotKey = Key('shot');
-const _latin = 'Roboto';
-const _arabic = 'NotoSansArabic';
+const latinFont = 'Roboto';
+const arabicFont = 'NotoSansArabic';
 
-class _FakeDriverRepository implements DriverRepository {
+class FakeHomeRepository implements DriverRepository {
   @override
   Future<DriverHome> home() async => const DriverHome(
     isOnline: true,
@@ -117,7 +116,7 @@ class _FakeDriverRepository implements DriverRepository {
   Future<void> markThreadRead(String threadId) async {}
 }
 
-Future<void> _loadFont(String family, List<String> paths) async {
+Future<void> loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
   var loaded = false;
   for (final path in paths) {
@@ -132,15 +131,15 @@ Future<void> _loadFont(String family, List<String> paths) async {
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    await _loadFont(_latin, const [
+    await loadFont(latinFont, const [
       '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
       '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf',
     ]);
-    await _loadFont(_arabic, const [
+    await loadFont(arabicFont, const [
       '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf',
       '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf',
     ]);
-    await _loadFont('MaterialIcons', const [
+    await loadFont('MaterialIcons', const [
       '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     ]);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -156,7 +155,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     RideMap.loadTiles = false;
-    final repository = _FakeDriverRepository();
+    final repository = FakeHomeRepository();
     final cubit = HomeCubit(
       repository: repository,
       loadHome: LoadDriverHome(repository),
@@ -164,7 +163,6 @@ void main() {
       answer: AnswerRideRequest(repository),
       startTrip: StartTrip(repository),
       completeTrip: CompleteTrip(repository),
-      locationSender: DriverLocationSender(repository: repository, fixes: const Stream<DriverFix>.empty()),
     );
 
     final base = AppTheme.light;
@@ -172,8 +170,8 @@ void main() {
       MaterialApp(
         theme: base.copyWith(
           textTheme: base.textTheme.apply(
-            fontFamily: _latin,
-            fontFamilyFallback: const [_arabic],
+            fontFamily: latinFont,
+            fontFamilyFallback: const [arabicFont],
           ),
         ),
         home: RepaintBoundary(key: _shotKey, child: HomePage(cubit: cubit)),

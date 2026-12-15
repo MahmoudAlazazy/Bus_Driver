@@ -24,6 +24,16 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>عشان نعرف مكان الأتوبيس ونبعته للركاب على الخريطة.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>عشان اللوكيشن يفضل شغال والتطبيق في الخلفية، والركاب يشوفوا الأتوبيس طول ما إنت فاتح التطبيق.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>عشان اللوكيشن يفضل شغال والتطبيق في الخلفية.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

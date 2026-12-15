@@ -7,7 +7,6 @@ import '../../domain/repositories/driver_repository.dart';
 import '../../domain/usecases/load_driver_home.dart';
 import '../../domain/usecases/set_driver_online.dart';
 import '../../domain/usecases/start_trip.dart';
-import '../../data/driver_location_sender.dart';
 import 'home_state.dart';
 
 /// Holds the driver's dashboard: it reads the API and never invents a request,
@@ -20,9 +19,7 @@ final class HomeCubit extends Cubit<HomeState> {
     required AnswerRideRequest answer,
     required StartTrip startTrip,
     required CompleteTrip completeTrip,
-    required DriverLocationSender locationSender,
   }) : _repository = repository,
-       _locationSender = locationSender,
        _loadHome = loadHome,
        _setOnline = setOnline,
        _answer = answer,
@@ -36,7 +33,6 @@ final class HomeCubit extends Cubit<HomeState> {
   final AnswerRideRequest _answer;
   final StartTrip _startTrip;
   final CompleteTrip _completeTrip;
-  final DriverLocationSender _locationSender;
 
   Future<void> load({bool silent = false}) async {
     if (!silent) emit(state.copyWith(loading: true, clearError: true));
@@ -61,17 +57,6 @@ final class HomeCubit extends Cubit<HomeState> {
       stations = const [];
     }
     emit(HomeState(home: home, loading: false, stations: stations));
-    await _syncLocationStream(home.currentTrip?.id);
-  }
-
-  /// The bus reports its own position while a trip is running, and only then:
-  /// no trip means no GPS, which is what keeps the battery honest.
-  Future<void> _syncLocationStream(String? tripId) async {
-    if (tripId == null || tripId.isEmpty) {
-      _locationSender.stop();
-      return;
-    }
-    await _locationSender.start(tripId: tripId);
   }
 
   Future<void> toggleOnline() async {
@@ -115,11 +100,5 @@ final class HomeCubit extends Cubit<HomeState> {
       (failure) async => emit(state.copyWith(error: failure.message)),
       (_) => load(silent: true),
     );
-  }
-
-  @override
-  Future<void> close() {
-    _locationSender.stop();
-    return super.close();
   }
 }

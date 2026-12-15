@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -8,9 +9,12 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
 import '../../../../shared/widgets/ride_map.dart';
+import '../widgets/location_permission_prompt.dart';
 import '../widgets/ride_request_card.dart';
 import '../widgets/route_stations.dart';
+import '../../data/driver_location_service.dart';
 import '../../domain/entities/driver_home.dart';
+import '../../domain/entities/location_tracking_state.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import 'ride_request_details_page.dart';
@@ -21,8 +25,19 @@ class HomePage extends StatelessWidget {
   /// Injected in tests; the screen builds its own cubit otherwise.
   final HomeCubit? cubit;
 
+  /// What the driver's position stream is doing, when the app has a service
+  /// for it (tests build the screen without one).
+  ValueListenable<LocationTrackingState>? get _tracking =>
+      GetIt.I.isRegistered<DriverLocationService>()
+          ? GetIt.I<DriverLocationService>().state
+          : null;
+
   @override
-  Widget build(BuildContext context) => BlocProvider(
+  Widget build(BuildContext context) => LocationPermissionPrompt(
+    service: GetIt.I.isRegistered<DriverLocationService>()
+        ? GetIt.I<DriverLocationService>()
+        : null,
+    child: BlocProvider(
     create: (_) => (cubit ?? GetIt.I<HomeCubit>())..load(),
     child: Directionality(
       textDirection: TextDirection.rtl,
@@ -58,7 +73,7 @@ class HomePage extends StatelessWidget {
                         LatLng(station.lat, station.lng),
                     ],
                   ),
-                  _DutyBar(state: state),
+                  _DutyBar(state: state, tracking: _tracking),
                   if (trip != null) _TripBanner(trip: trip),
                   _RequestsHeader(
                     passengers: (home?.incomingRequests ?? const <IncomingRequest>[])
@@ -71,6 +86,7 @@ class HomePage extends StatelessWidget {
           ),
         ),
         bottomNavigationBar: const AppBottomNavigation(currentIndex: 0),
+      ),
       ),
     ),
   );
@@ -180,24 +196,28 @@ class _RequestTile extends StatelessWidget {
 
 /// On duty or off duty, and the numbers for today.
 class _DutyBar extends StatelessWidget {
-  const _DutyBar({required this.state});
+  const _DutyBar({required this.state, this.tracking});
   final HomeState state;
+
+  /// The position stream, when the app has one: its state is added to the line
+  /// the driver already reads, so he is never left thinking it is on when it
+  /// is not. While everything is fine the line is exactly as he designed it.
+  final ValueListenable<LocationTrackingState>? tracking;
 
   @override
   Widget build(BuildContext context) {
-    final home = state.home;
+    final tracking = this.tracking;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              home == null
-                  ? 'بنحمّل حالة الحساب'
-                  : 'رحلات النهارده ${home.tripsToday} · ${home.passengersToday} راكب'
-                        '${home.rating == null ? '' : ' · تقييمك ${home.rating!.toStringAsFixed(1)}'}',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text),
-            ),
+            child: tracking == null
+                ? _line(const LocationTrackingState())
+                : ValueListenableBuilder<LocationTrackingState>(
+                    valueListenable: tracking,
+                    builder: (context, value, _) => _line(value),
+                  ),
           ),
           Switch(
             value: state.isOnline,
@@ -206,6 +226,23 @@ class _DutyBar extends StatelessWidget {
                 : (_) => context.read<HomeCubit>().toggleOnline(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _line(LocationTrackingState location) {
+    final home = state.home;
+    final base = home == null
+        ? 'بنحمّل حالة الحساب'
+        : 'رحلات النهارده ${home.tripsToday} · ${home.passengersToday} راكب'
+              '${home.rating == null ? '' : ' · تقييمك ${home.rating!.toStringAsFixed(1)}'}';
+    final label = location.label;
+    return Text(
+      label.isEmpty ? base : '$base · $label',
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: AppColors.text,
       ),
     );
   }

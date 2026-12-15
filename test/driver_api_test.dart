@@ -112,12 +112,16 @@ void main() {
     final driver = await _signedIn('driver1@wasalni.local');
     final rides = await DriverApiRepository(driver).pastRides();
     expect(rides, isNotEmpty, reason: 'the seeded driver has finished trips');
+    // The newest finished trip may be one nobody had booked yet (a driver can
+    // start and finish a trip alone), so the rider check is made on a trip that
+    // actually carried someone.
     final ride = rides.first;
     expect(ride.routeName, isNotEmpty);
     expect(ride.seatsTotal, greaterThan(0));
     expect(ride.startedAt, isNotNull);
-    expect(ride.riders, isNotEmpty, reason: 'a finished trip carries its riders');
-    expect(ride.riders.first.name, isNotEmpty);
+    final withRiders = rides.where((r) => r.riders.isNotEmpty);
+    expect(withRiders, isNotEmpty, reason: 'a finished trip carries its riders');
+    expect(withRiders.first.riders.first.name, isNotEmpty);
   });
 
   test('notifications come back from the API and can be marked read', () async {
