@@ -1,0 +1,120 @@
+// Drives the driver app's own data layer against the deployed API with the real
+// response bodies: login, home, a passenger request arriving, accept, decline.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:busdriver/core/network/api_client.dart';
+import 'package:busdriver/features/auth/data/datasources/auth_api_remote_datasource.dart';
+import 'package:busdriver/features/home/data/repositories/driver_api_repository.dart';
+
+const _baseUrl = 'https://wasalni-api-65v8.onrender.com/api/v1';
+
+Future<ApiClient> _signedIn(String email) async {
+  final api = ApiClient(baseUrl: _baseUrl);
+  await AuthApiRemoteDataSource(api).login(email: email, password: 'Wasalni!2026');
+  return api;
+}
+
+/// A fresh passenger account: the driver data source always registers drivers,
+/// so a passenger is created through the API directly here.
+Future<ApiClient> _newPassenger(String name, String email, String phone) async {
+  final api = ApiClient(baseUrl: _baseUrl);
+  final created = await api.post(
+    '/auth/register',
+    body: {
+      'role': 'passenger',
+      'full_name': name,
+      'email': email,
+      'phone': phone,
+      'password': 'Passenger!2026',
+    },
+  );
+  await api.saveSession(created);
+  return api;
+}
+
+Future<String> _newPassengerRequest(ApiClient passenger, String routeCode) async {
+  final routes = await passenger.get('/routes');
+  final items = routes['items'] as List<dynamic>;
+  final route = items
+      .cast<Map<String, dynamic>>()
+      .firstWhere((r) => r['code'] == routeCode);
+  final station = (route['stations'] as List<dynamic>).first as Map<String, dynamic>;
+  final created = await passenger.post(
+    '/passenger/requests',
+    body: {'passengers_count': 1, 'pickup_station_id': station['id']},
+  );
+  return (created['request'] as Map<String, dynamic>)['id'] as String;
+}
+
+void main() {
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
+
+  test('driver signs in and the home carries the real dashboard', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final repo = DriverApiRepository(driver);
+    final home = await repo.home();
+
+    expect(home.isOnline, isA<bool>());
+    expect(home.totalTrips, greaterThanOrEqualTo(0));
+    expect(home.tripsToday, greaterThanOrEqualTo(0));
+    expect(home.passengersToday, greaterThanOrEqualTo(0));
+    expect(home.unreadNotifications, greaterThanOrEqualTo(0));
+    if (home.rating != null) expect(home.rating, isA<double>());
+    if (home.currentTrip != null) {
+      expect(home.currentTrip!.routeCode, isNotEmpty);
+      expect(home.currentTrip!.plate, isNotEmpty);
+      expect(home.currentTrip!.seatsTotal, greaterThan(0));
+    }
+  });
+
+  test('a waiting passenger reaches the driver, and accepting takes the ride', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final repo = DriverApiRepository(driver);
+    final before = await repo.home();
+    final routeCode = before.currentTrip?.routeCode ?? 'R1';
+
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final passenger = await _newPassenger(
+      'راكب للسائق',
+      'driverflow$stamp@example.com',
+      '0111${stamp.toString().substring(stamp.toString().length - 7)}',
+    );
+    final requestId = await _newPassengerRequest(passenger, routeCode);
+
+    final withRequest = await repo.home();
+    final mine = withRequest.incomingRequests.where((r) => r.id == requestId);
+    expect(mine, hasLength(1), reason: 'the driver sees the passenger who is waiting');
+    final request = mine.first;
+    expect(request.passengerName, isNotEmpty);
+    expect(request.pickupLabel, isNotEmpty);
+    expect(request.passengersCount, 1);
+
+    await repo.answerRequest(requestId, accept: true);
+    final after = await repo.home();
+    expect(after.currentTrip, isNotNull, reason: 'accepting puts the driver on a trip');
+    expect(after.incomingRequests.where((r) => r.id == requestId), isEmpty);
+
+    await passenger.post('/passenger/requests/$requestId/cancel');
+  });
+
+  test('declining leaves the ride with the passenger', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final repo = DriverApiRepository(driver);
+    final before = await repo.home();
+    final routeCode = before.currentTrip?.routeCode ?? 'R1';
+
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final passenger = await _newPassenger(
+      'راكب مرفوض',
+      'driverdecline$stamp@example.com',
+      '0112${stamp.toString().substring(stamp.toString().length - 7)}',
+    );
+    final requestId = await _newPassengerRequest(passenger, routeCode);
+
+    await repo.answerRequest(requestId, accept: false);
+    final after = await repo.home();
+    expect(after.incomingRequests.where((r) => r.id == requestId), isEmpty);
+    // A declined request is already closed by the server; there is nothing to cancel.
+  });
+}
