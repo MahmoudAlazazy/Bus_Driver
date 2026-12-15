@@ -189,6 +189,22 @@ void main() {
     expect(stations.first.lng, isNot(0));
   });
 
+  test('a driver sends a message and reads it back in the thread', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final repo = DriverApiRepository(driver);
+    final threads = await repo.threads();
+    expect(threads, isNotEmpty, reason: 'an accepted ride opens a thread');
+    final thread = threads.first;
+    expect(thread.otherName, isNotEmpty);
+
+    final sent = await repo.sendMessage(thread.id, 'أنا في الطريق');
+    expect(sent.body, 'أنا في الطريق');
+    expect(sent.mine, isTrue);
+
+    final messages = await repo.threadMessages(thread.id);
+    expect(messages.map((m) => m.body), contains('أنا في الطريق'));
+  });
+
   test('declining leaves the ride with the passenger', () async {
     final driver = await _signedIn('driver1@wasalni.local');
     final repo = DriverApiRepository(driver);

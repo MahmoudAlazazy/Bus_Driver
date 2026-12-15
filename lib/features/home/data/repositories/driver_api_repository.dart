@@ -1,4 +1,5 @@
 import '../../../../core/network/api_client.dart';
+import '../../../chat/domain/entities/chat_thread.dart';
 import '../../../notifications/domain/entities/driver_notification.dart';
 import '../../../profile/domain/entities/past_ride.dart';
 import '../../domain/entities/driver_home.dart';
@@ -61,6 +62,54 @@ final class DriverApiRepository implements DriverRepository {
       '/driver/requests/$requestId/${accept ? 'accept' : 'decline'}',
     );
   }
+
+  @override
+  Future<List<ChatThread>> threads() async {
+    final data = await _api.get('/threads');
+    final items = (data['items'] as List<dynamic>? ?? const []);
+    return items.map((raw) {
+      final json = raw as Map<String, dynamic>;
+      final other = (json['other'] as Map<String, dynamic>?) ?? const {};
+      final last = json['last_message'];
+      final lastText = last is Map<String, dynamic>
+          ? _text(last['body'])
+          : (last is String ? last : null);
+      return ChatThread(
+        id: _text(json['id']),
+        otherName: _text(other['full_name']),
+        unread: _whole(json['unread']),
+        lastMessage: lastText,
+        lastMessageAt: DateTime.tryParse((json['last_message_at'] as String?) ?? ''),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<List<ChatMessage>> threadMessages(String threadId) async {
+    final data = await _api.get('/threads/$threadId/messages');
+    final items = (data['items'] as List<dynamic>? ?? const []);
+    return items
+        .map((raw) => _message(raw as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<ChatMessage> sendMessage(String threadId, String body) async {
+    final data = await _api.post('/threads/$threadId/messages', body: {'body': body});
+    return _message((data['data'] as Map<String, dynamic>?) ?? data);
+  }
+
+  @override
+  Future<void> markThreadRead(String threadId) async {
+    await _api.post('/threads/$threadId/read');
+  }
+
+  ChatMessage _message(Map<String, dynamic> json) => ChatMessage(
+    id: _text(json['id']),
+    body: _text(json['body']),
+    mine: json['mine'] == true,
+    sentAt: DateTime.tryParse((json['sent_at'] as String?) ?? ''),
+  );
 
   @override
   Future<List<RouteStation>> routeStations(String routeId) async {

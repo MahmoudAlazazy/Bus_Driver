@@ -1,213 +1,278 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../auth/presentation/widgets/auth_background.dart';
 import '../widgets/chat_bubble.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
+import '../../../home/domain/repositories/driver_repository.dart';
+import '../../domain/entities/chat_thread.dart';
+import '../cubit/chat_cubit.dart';
 
-class ChatPage extends StatefulWidget {
-  const ChatPage({
-    super.key,
-    this.passengerName =
-        '\u0623\u062d\u0645\u062f \u0645\u062d\u0645\u062f \u0639\u0644\u064a',
-  });
-  final String passengerName;
-  @override
-  State<ChatPage> createState() => _ChatPageState();
-}
+/// The driver's messages: the list of conversations, and one conversation when
+/// a thread is given. Everything here comes from /threads.
+class ChatPage extends StatelessWidget {
+  const ChatPage({super.key, this.threadId, this.otherName});
 
-class _ChatPageState extends State<ChatPage> {
-  final controller = TextEditingController();
-  final scrollController = ScrollController();
-  final messages = <_Message>[
-    const _Message(
-      '\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064a\u0643\u0645\u060c \u0623\u0646\u0627 \u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631\u0643 \u0639\u0646\u062f \u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u062c\u0627\u0645\u0639\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629.',
-      '09:36 \u0635',
-      false,
-    ),
-    const _Message(
-      '\u0648\u0639\u0644\u064a\u0643\u0645 \u0627\u0644\u0633\u0644\u0627\u0645\u060c \u0648\u0635\u0644\u062a \u0644\u0644\u0645\u0648\u0642\u0639 \u0648\u0633\u0623\u0643\u0648\u0646 \u0639\u0646\u062f\u0643 \u062e\u0644\u0627\u0644 \u062f\u0642\u0627\u0626\u0642.',
-      '09:38 \u0635',
-      true,
-    ),
-    const _Message(
-      '\u062a\u0645\u0627\u0645\u060c \u0634\u0643\u0631\u0627 \u0644\u0643.',
-      '09:39 \u0635',
-      false,
-    ),
-  ];
-
-  @override
-  void dispose() {
-    controller.dispose();
-    scrollController.dispose();
-    super.dispose();
-  }
-
-  void sendMessage() {
-    final text = controller.text.trim();
-    if (text.isEmpty) {
-      return;
-    }
-    setState(() {
-      messages.add(_Message(text, '\u0627\u0644\u0622\u0646', true));
-      controller.clear();
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scrollController.hasClients) {
-        scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
+  final String? threadId;
+  final String? otherName;
 
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
-    child: Scaffold(
-      resizeToAvoidBottomInset: true,
-      body: AuthBackground(
-        overlayOpacity: .12,
-        child: SafeArea(
-          child: Column(
-            children: [
-              _header(context),
-              Expanded(
-                child: ListView.builder(
-                  controller: scrollController,
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
-                  itemCount: messages.length,
-                  itemBuilder: (_, index) {
-                    final item = messages[index];
-                    return ChatBubble(
-                      message: item.text,
-                      time: item.time,
-                      isMine: item.isMine,
-                    );
-                  },
-                ),
-              ),
-              _composer(),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: const AppBottomNavigation(currentIndex: 2),
-    ),
-  );
-
-  Widget _header(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 8, 16, 10),
-    decoration: const BoxDecoration(
-      color: Color(0xF7FFFCF8),
-      boxShadow: [BoxShadow(color: Color(0x12000000), blurRadius: 8)],
-    ),
-    child: Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_forward_ios_rounded),
-        ),
-        const CircleAvatar(
-          radius: 24,
-          backgroundColor: Color(0xFFB7C2D2),
-          child: Icon(Icons.person_rounded, color: Colors.white, size: 34),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.passengerName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Row(
-                children: [
-                  Icon(Icons.circle, color: Colors.green, size: 9),
-                  SizedBox(width: 4),
-                  Text(
-                    '\u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.green,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        IconButton(
-          onPressed: () {},
-          tooltip: 'Call',
-          icon: const Icon(Icons.phone_outlined, color: AppColors.primary),
-        ),
-      ],
-    ),
-  );
-
-  Widget _composer() => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-    child: Row(
-      children: [
-        IconButton(
-          onPressed: () {},
-          tooltip: 'Attach',
-          icon: const Icon(Icons.attach_file_rounded, color: AppColors.primary),
-        ),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            textInputAction: TextInputAction.send,
-            onSubmitted: (_) => sendMessage(),
-            decoration: InputDecoration(
-              hintText: '\u0627\u0643\u062a\u0628 \u0631\u0633\u0627\u0644\u062a\u0643 \u0647\u0646\u0627...',
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(25),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(25),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: AppColors.primary,
-          shape: const CircleBorder(),
-          child: IconButton(
-            onPressed: sendMessage,
-            tooltip: 'Send',
-            color: Colors.white,
-            icon: const Icon(Icons.send_rounded),
-          ),
-        ),
-      ],
-    ),
+    child: threadId == null
+        ? const _ThreadList()
+        : _Conversation(threadId: threadId!, otherName: otherName ?? ''),
   );
 }
 
-class _Message {
-  const _Message(this.text, this.time, this.isMine);
-  final String text;
-  final String time;
-  final bool isMine;
+class _ThreadList extends StatefulWidget {
+  const _ThreadList();
+
+  @override
+  State<_ThreadList> createState() => _ThreadListState();
+}
+
+class _ThreadListState extends State<_ThreadList> {
+  late final ThreadsCubit _cubit = ThreadsCubit(GetIt.I<DriverRepository>());
+  StreamSubscription<ThreadsState>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = _cubit.stream.listen((_) {
+      if (mounted) setState(() {});
+    });
+    _cubit.load();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _cubit.state;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, 10),
+              child: Row(
+                children: [
+                  Text(
+                    'الرسايل',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: state.loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : state.threads.isEmpty
+                      ? Center(
+                          child: Text(
+                            state.error ?? 'مفيش رسايل لسه',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+                          itemCount: state.threads.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (_, index) {
+                            final thread = state.threads[index];
+                            return ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              tileColor: Theme.of(context).colorScheme.surface,
+                              leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFB7C2D2),
+                                child: Icon(Icons.person_rounded, color: Colors.white),
+                              ),
+                              title: Text(
+                                thread.otherName.isEmpty ? 'راكب' : thread.otherName,
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              subtitle: Text(
+                                thread.lastMessage ?? 'لسه مفيش رسايل',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: thread.unread > 0
+                                  ? CircleAvatar(
+                                      radius: 11,
+                                      backgroundColor: AppColors.primary,
+                                      child: Text(
+                                        '${thread.unread}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ChatPage(
+                                    threadId: thread.id,
+                                    otherName: thread.otherName,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: const AppBottomNavigation(currentIndex: 2),
+    );
+  }
+}
+
+class _Conversation extends StatefulWidget {
+  const _Conversation({required this.threadId, required this.otherName});
+
+  final String threadId;
+  final String otherName;
+
+  @override
+  State<_Conversation> createState() => _ConversationState();
+}
+
+class _ConversationState extends State<_Conversation> {
+  late final ChatCubit _cubit = ChatCubit(
+    GetIt.I<DriverRepository>(),
+    threadId: widget.threadId,
+  );
+  StreamSubscription<ChatState>? _subscription;
+  final _controller = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = _cubit.stream.listen((_) {
+      if (!mounted) return;
+      setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
+    });
+    _cubit.load();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    _cubit.close();
+    _controller.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text;
+    if (text.trim().isEmpty) return;
+    _controller.clear();
+    await _cubit.send(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _cubit.state;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: Text(
+          widget.otherName.isEmpty ? 'محادثة' : widget.otherName,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: state.loading
+                ? const Center(child: CircularProgressIndicator())
+                : state.messages.isEmpty
+                    ? Center(
+                        child: Text(
+                          state.error ?? 'ابدأ الكلام مع الراكب',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+                        itemCount: state.messages.length,
+                        itemBuilder: (_, index) {
+                          final message = state.messages[index];
+                          return ChatBubble(
+                            message: message.body,
+                            time: _time(message),
+                            isMine: message.mine,
+                          );
+                        },
+                      ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: 'اكتب رسالتك',
+                        filled: true,
+                        fillColor: Theme.of(context).colorScheme.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: _send,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _time(ChatMessage message) {
+    final at = message.sentAt?.toLocal();
+    if (at == null) return '';
+    final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    return '$hour:${at.minute.toString().padLeft(2, '0')}';
+  }
 }

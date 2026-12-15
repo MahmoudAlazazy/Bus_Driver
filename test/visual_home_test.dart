@@ -21,6 +21,7 @@ import 'package:busdriver/features/home/domain/usecases/set_driver_online.dart';
 import 'package:busdriver/features/home/domain/usecases/start_trip.dart';
 import 'package:busdriver/features/home/presentation/cubit/home_cubit.dart';
 import 'package:busdriver/features/home/presentation/pages/home_page.dart';
+import 'package:busdriver/features/chat/domain/entities/chat_thread.dart';
 import 'package:busdriver/features/notifications/domain/entities/driver_notification.dart';
 import 'package:busdriver/shared/widgets/ride_map.dart';
 
@@ -100,6 +101,19 @@ class _FakeDriverRepository implements DriverRepository {
 
   @override
   Future<void> markAllRead() async {}
+
+  @override
+  Future<List<ChatThread>> threads() async => const [];
+
+  @override
+  Future<List<ChatMessage>> threadMessages(String threadId) async => const [];
+
+  @override
+  Future<ChatMessage> sendMessage(String threadId, String body) async =>
+      const ChatMessage(id: 'm1', body: '', mine: true);
+
+  @override
+  Future<void> markThreadRead(String threadId) async {}
 }
 
 Future<void> _loadFont(String family, List<String> paths) async {
