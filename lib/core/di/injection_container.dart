@@ -9,6 +9,8 @@ import '../../features/auth/domain/usecases/current_user_usecase.dart';
 import '../../features/auth/domain/usecases/login_usecase.dart';
 import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/domain/usecases/register_usecase.dart';
+import '../../features/home/data/repositories/driver_api_repository.dart';
+import '../../features/home/domain/repositories/driver_repository.dart';
 import '../network/api_client.dart';
 import '../storage/local_storage.dart';
 
@@ -32,5 +34,6 @@ Future<void> initDependencies() async {
     ..registerLazySingleton(() => LoginUseCase(sl()))
     ..registerLazySingleton(() => RegisterUseCase(sl()))
     ..registerLazySingleton(() => LogoutUseCase(sl()))
-    ..registerLazySingleton(() => CurrentUserUseCase(sl()));
+    ..registerLazySingleton(() => CurrentUserUseCase(sl()))
+    ..registerLazySingleton<DriverRepository>(() => DriverApiRepository(sl()));
 }

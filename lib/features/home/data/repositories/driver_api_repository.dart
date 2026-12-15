@@ -1,0 +1,118 @@
+import '../../../../core/network/api_client.dart';
+import '../../domain/entities/driver_home.dart';
+import '../../domain/repositories/driver_repository.dart';
+
+/// Everything the driver screens need, read from the Wasalni API. Numbers are
+/// read as number-or-string so a numeric column that arrives as text cannot
+/// crash a cast.
+final class DriverApiRepository implements DriverRepository {
+  DriverApiRepository(this._api);
+
+  final ApiClient _api;
+
+  @override
+  Future<DriverHome> home() async {
+    final data = await _api.get('/driver/home');
+    final today = (data['today'] as Map<String, dynamic>?) ?? const {};
+    final location = (data['location'] as Map<String, dynamic>?) ?? const {};
+    final trip = data['current_trip'] as Map<String, dynamic>?;
+    final requests = (data['incoming_requests'] as List<dynamic>? ?? const []);
+    return DriverHome(
+      isOnline: data['is_online'] == true,
+      tripsToday: _whole(today['trips']),
+      passengersToday: _whole(today['passengers']),
+      unreadNotifications: _whole(data['unread_notifications']),
+      totalTrips: _whole(data['total_trips']),
+      rating: _number(data['rating']),
+      lat: _number(location['lat']),
+      lng: _number(location['lng']),
+      currentTrip: trip == null ? null : _trip(trip),
+      incomingRequests: requests.map((raw) => _request(raw as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  @override
+  Future<bool> setOnline(bool online) async {
+    final data = await _api.patch('/driver/status', body: {'is_online': online});
+    return data['is_online'] == true;
+  }
+
+  @override
+  Future<void> pushLocation({
+    required double lat,
+    required double lng,
+    double? heading,
+    double? speedMps,
+  }) async {
+    await _api.post('/driver/location', body: {
+      'lat': lat,
+      'lng': lng,
+      if (heading != null) 'heading': heading,
+      if (speedMps != null) 'speed_mps': speedMps,
+    });
+  }
+
+  @override
+  Future<void> answerRequest(String requestId, {required bool accept}) async {
+    await _api.post(
+      '/driver/requests/$requestId/${accept ? 'accept' : 'decline'}',
+    );
+  }
+
+  @override
+  Future<void> startTrip(String tripId) async {
+    await _api.post('/driver/trips/$tripId/start');
+  }
+
+  @override
+  Future<void> completeTrip(String tripId) async {
+    await _api.post('/driver/trips/$tripId/complete');
+  }
+
+  DriverTrip _trip(Map<String, dynamic> raw) {
+    final route = (raw['route'] as Map<String, dynamic>?) ?? const {};
+    final vehicle = (raw['vehicle'] as Map<String, dynamic>?) ?? const {};
+    final total = _whole(raw['seats_total']);
+    return DriverTrip(
+      id: _text(raw['id']),
+      status: _text(raw['status']),
+      routeName: _text(route['name']),
+      routeCode: _text(route['code']),
+      plate: _text(vehicle['plate_number']),
+      seatsTotal: total,
+      seatsTaken: _whole(raw['seats_taken']),
+      startedAt: raw['started_at'] as String?,
+    );
+  }
+
+  IncomingRequest _request(Map<String, dynamic> raw) {
+    final passenger = (raw['passenger'] as Map<String, dynamic>?) ?? const {};
+    final pickup = (raw['pickup'] as Map<String, dynamic>?) ?? const {};
+    final dropoff = (raw['dropoff'] as Map<String, dynamic>?) ?? const {};
+    return IncomingRequest(
+      id: _text(raw['id']),
+      passengerName: _text(passenger['full_name']),
+      pickupLabel: _text(pickup['label']),
+      dropoffLabel: dropoff['label'] as String?,
+      passengersCount: _whole(raw['passengers_count'], fallback: 1),
+      fare: _number(raw['fare']),
+      minutesAgo: _whole(raw['minutes_ago']),
+      expiresInSeconds: raw['expires_in_seconds'] == null
+          ? null
+          : _whole(raw['expires_in_seconds']),
+    );
+  }
+
+  static double? _number(Object? raw) {
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.trim());
+    return null;
+  }
+
+  static int _whole(Object? raw, {int fallback = 0}) {
+    final value = _number(raw);
+    return value?.round() ?? fallback;
+  }
+
+  static String _text(Object? raw) => raw is String ? raw : '';
+}
