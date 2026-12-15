@@ -1,108 +1,260 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
 import '../../../../shared/widgets/ride_map.dart';
 import '../widgets/ride_request_card.dart';
 import '../widgets/route_stations.dart';
+import '../../domain/entities/driver_home.dart';
+import '../cubit/home_cubit.dart';
+import '../cubit/home_state.dart';
 import 'ride_request_details_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Row(
-              children: [
-                Expanded(child: RouteStations()),
-                _NotificationButton(),
-              ],
-            ),
-            const _MapSection(),
-            const _RequestsHeader(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => GetIt.I<HomeCubit>()..load(),
+    child: Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: BlocBuilder<HomeCubit, HomeState>(
+            builder: (context, state) {
+              final home = state.home;
+              final trip = home?.currentTrip;
+              return Column(
                 children: [
-                  RideRequestCard(
-                    name: 'أحمد محمد علي',
-                    location: 'المدينة الجامعية - أمام مبنى B1',
-                    passengers: 1,
-                    minutes: 2,
-                    avatarColor: const Color(0xFFB7C2D2),
-                    onTap: () => _openDetails(
-                      context,
-                      name: 'أحمد محمد علي',
-                      location: 'المدينة الجامعية - أمام مبنى B1',
-                      passengers: 1,
-                      minutes: 2,
-                      avatarColor: const Color(0xFFB7C2D2),
+                  const Row(
+                    children: [
+                      Expanded(child: RouteStations()),
+                      _NotificationButton(),
+                    ],
+                  ),
+                  const _MapSection(),
+                  _DutyBar(state: state),
+                  if (trip != null) _TripBanner(trip: trip),
+                  const _RequestsHeader(),
+                  Expanded(child: _body(context, state)),
+                ],
+              );
+            },
+          ),
+        ),
+        bottomNavigationBar: const AppBottomNavigation(currentIndex: 0),
+      ),
+    ),
+  );
+
+  Widget _body(BuildContext context, HomeState state) {
+    if (state.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final requests = state.home?.incomingRequests ?? const [];
+    if (requests.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => context.read<HomeCubit>().load(),
+        child: ListView(
+          children: [
+            const SizedBox(height: 60),
+            Center(
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 44,
+                    color: AppColors.text.withValues(alpha: .4),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    state.error ?? 'مفيش طلبات رحلات دلوقتي',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.text,
                     ),
                   ),
-                  RideRequestCard(
-                    name: 'سارة محمود',
-                    location: 'كلية الهندسة',
-                    passengers: 2,
-                    minutes: 5,
-                    avatarColor: Color(0xFFD8B9AA),
-                    role: '\u062f\u0643\u062a\u0648\u0631',
-                    onTap: () => _openDetails(
-                      context,
-                      name: 'سارة محمود',
-                      location: 'كلية الهندسة',
-                      passengers: 2,
-                      minutes: 5,
-                      avatarColor: const Color(0xFFD8B9AA),
-                      role: '\u062f\u0643\u062a\u0648\u0631',
+                  if (state.error != null)
+                    TextButton(
+                      onPressed: () => context.read<HomeCubit>().load(),
+                      child: const Text('جرّب تاني'),
                     ),
-                  ),
-                  RideRequestCard(
-                    name: 'محمد خالد',
-                    location: 'المدينة الجامعية',
-                    passengers: 1,
-                    minutes: 7,
-                    avatarColor: Color(0xFFB7B0A5),
-                    onTap: () => _openDetails(
-                      context,
-                      name: 'محمد خالد',
-                      location: 'المدينة الجامعية',
-                      passengers: 1,
-                      minutes: 7,
-                      avatarColor: const Color(0xFFB7B0A5),
-                    ),
-                  ),
-                  RideRequestCard(
-                    name: 'دنيا علي',
-                    location: 'كلية العلوم',
-                    passengers: 3,
-                    minutes: 10,
-                    avatarColor: Color(0xFFE2C8D0),
-                    onTap: () => _openDetails(
-                      context,
-                      name: 'دنيا علي',
-                      location: 'كلية العلوم',
-                      passengers: 3,
-                      minutes: 10,
-                      avatarColor: const Color(0xFFE2C8D0),
-                    ),
-                  ),
                 ],
               ),
             ),
           ],
         ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () => context.read<HomeCubit>().load(),
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
+        itemCount: requests.length,
+        itemBuilder: (context, index) {
+          final request = requests[index];
+          return _RequestTile(
+            request: request,
+            busy: state.busyRequestId == request.id,
+          );
+        },
       ),
-      bottomNavigationBar: const AppBottomNavigation(currentIndex: 0),
-    ),
-  );
+    );
+  }
+}
+
+/// One waiting passenger, with the two answers a driver can give.
+class _RequestTile extends StatelessWidget {
+  const _RequestTile({required this.request, required this.busy});
+
+  final IncomingRequest request;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HomeCubit>();
+    return Column(
+      children: [
+        RideRequestCard(
+          name: request.passengerName.isEmpty ? 'راكب' : request.passengerName,
+          location: request.pickupLabel.isEmpty ? 'محطة غير محددة' : request.pickupLabel,
+          passengers: request.passengersCount,
+          minutes: request.minutesAgo,
+          avatarColor: const Color(0xFFB7C2D2),
+          onTap: () => Navigator.pushNamed(
+            context,
+            '/ride-details',
+            arguments: {
+              'name': request.passengerName,
+              'location': request.pickupLabel,
+              'passengers': request.passengersCount,
+              'minutes': request.minutesAgo,
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: busy ? null : () => cubit.answer(request.id, accept: true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('قبول', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: busy ? null : () => cubit.answer(request.id, accept: false),
+                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                  child: const Text('رفض', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// On duty or off duty, and the numbers for today.
+class _DutyBar extends StatelessWidget {
+  const _DutyBar({required this.state});
+  final HomeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final home = state.home;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              home == null
+                  ? 'بنحمّل حالة الحساب'
+                  : 'رحلات النهارده ${home.tripsToday} · ${home.passengersToday} راكب'
+                        '${home.rating == null ? '' : ' · تقييمك ${home.rating!.toStringAsFixed(1)}'}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text),
+            ),
+          ),
+          Switch(
+            value: state.isOnline,
+            onChanged: state.togglingOnline
+                ? null
+                : (_) => context.read<HomeCubit>().toggleOnline(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The trip the driver is running now, with the one action left on it.
+class _TripBanner extends StatelessWidget {
+  const _TripBanner({required this.trip});
+  final DriverTrip trip;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<HomeCubit>();
+    final running = trip.status == 'active';
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1E6),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  trip.routeName.isEmpty ? trip.routeCode : trip.routeName,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                ),
+                Text(
+                  '${trip.plate} · ${trip.seatsTaken}/${trip.seatsTotal} راكب',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          FilledButton(
+            onPressed: running ? cubit.completeCurrentTrip : cubit.startCurrentTrip,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              running ? 'إنهاء الرحلة' : 'بدء الرحلة',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _NotificationButton extends StatefulWidget {

@@ -11,6 +11,12 @@ import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/domain/usecases/register_usecase.dart';
 import '../../features/home/data/repositories/driver_api_repository.dart';
 import '../../features/home/domain/repositories/driver_repository.dart';
+import '../../features/home/domain/usecases/answer_ride_request.dart';
+import '../../features/home/domain/usecases/complete_trip.dart';
+import '../../features/home/domain/usecases/load_driver_home.dart';
+import '../../features/home/domain/usecases/set_driver_online.dart';
+import '../../features/home/domain/usecases/start_trip.dart';
+import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../network/api_client.dart';
 import '../storage/local_storage.dart';
 
@@ -35,5 +41,14 @@ Future<void> initDependencies() async {
     ..registerLazySingleton(() => RegisterUseCase(sl()))
     ..registerLazySingleton(() => LogoutUseCase(sl()))
     ..registerLazySingleton(() => CurrentUserUseCase(sl()))
-    ..registerLazySingleton<DriverRepository>(() => DriverApiRepository(sl()));
+    ..registerLazySingleton<DriverRepository>(() => DriverApiRepository(sl()))
+    ..registerFactory(
+      () => HomeCubit(
+        loadHome: LoadDriverHome(sl()),
+        setOnline: SetDriverOnline(sl()),
+        answer: AnswerRideRequest(sl()),
+        startTrip: StartTrip(sl()),
+        completeTrip: CompleteTrip(sl()),
+      ),
+    );
 }
