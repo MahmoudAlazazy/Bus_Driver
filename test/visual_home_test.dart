@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:busdriver/core/theme/app_theme.dart';
+import 'package:busdriver/features/home/data/driver_location_sender.dart';
 import 'package:busdriver/features/home/domain/entities/driver_home.dart';
 import 'package:busdriver/features/profile/domain/entities/past_ride.dart';
 import 'package:busdriver/features/home/domain/entities/route_station.dart';
@@ -163,6 +164,7 @@ void main() {
       answer: AnswerRideRequest(repository),
       startTrip: StartTrip(repository),
       completeTrip: CompleteTrip(repository),
+      locationSender: DriverLocationSender(repository: repository, fixes: const Stream<DriverFix>.empty()),
     );
 
     final base = AppTheme.light;

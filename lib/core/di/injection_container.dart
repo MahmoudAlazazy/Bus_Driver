@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+
+import '../../features/home/data/driver_location_sender.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/data/datasources/auth_api_remote_datasource.dart';
@@ -49,6 +51,7 @@ Future<void> initDependencies() async {
     ..registerLazySingleton(() => VerifyEmailUseCase(sl()))
     ..registerLazySingleton(() => ResendCodeUseCase(sl()))
     ..registerLazySingleton<DriverRepository>(() => DriverApiRepository(sl()))
+    ..registerLazySingleton(() => DriverLocationSender(repository: sl()))
     ..registerFactory(
       () => HomeCubit(
         repository: sl(),
@@ -57,6 +60,7 @@ Future<void> initDependencies() async {
         answer: AnswerRideRequest(sl()),
         startTrip: StartTrip(sl()),
         completeTrip: CompleteTrip(sl()),
+        locationSender: sl(),
       ),
     )
     ..registerFactory(() => PastRidesCubit(LoadPastRides(sl())))
