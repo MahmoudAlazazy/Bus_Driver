@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../../core/network/api_client.dart';
 import '../models/user_model.dart';
 import 'auth_remote_datasource.dart';
@@ -57,6 +59,47 @@ final class AuthApiRemoteDataSource implements AuthRemoteDataSource {
   Future<UserModel> currentUser() async {
     final data = await _api.get('/auth/me');
     return UserModel.fromJson(_user(data));
+  }
+
+  @override
+  Future<String> uploadDocument({
+    required String filename,
+    required String mimeType,
+    required List<int> bytes,
+  }) async {
+    final data = await _api.post(
+      '/uploads/base64',
+      body: {
+        'filename': filename,
+        'mime_type': mimeType,
+        'data_base64': base64Encode(bytes),
+      },
+    );
+    final url = data['url'] as String?;
+    if (url == null || url.isEmpty) {
+      throw ApiException(0, 'upload_failed', 'مش قادر أرفع الملف، جرّب تاني');
+    }
+    return url;
+  }
+
+  @override
+  Future<void> submitApplication({
+    required String nationalIdFront,
+    required String nationalIdBack,
+    required String licenseFront,
+    required String licenseBack,
+    required String photo,
+  }) async {
+    await _api.post(
+      '/driver/application',
+      body: {
+        'national_id_front_url': nationalIdFront,
+        'national_id_back_url': nationalIdBack,
+        'license_front_url': licenseFront,
+        'license_back_url': licenseBack,
+        'photo_url': photo,
+      },
+    );
   }
 
   Map<String, dynamic> _user(Map<String, dynamic> data) =>

@@ -47,6 +47,16 @@ Future<String> _newPassengerRequest(ApiClient passenger, String routeCode) async
   return (created['request'] as Map<String, dynamic>)['id'] as String;
 }
 
+/// A 1x1 PNG, enough to prove the upload path end to end.
+const _png = [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+  0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+  0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
+
 void main() {
   setUpAll(() => SharedPreferences.setMockInitialValues({}));
 
@@ -128,6 +138,41 @@ void main() {
         reason: 'marking one read sticks on the server',
       );
     }
+  });
+
+  test('a new driver uploads documents and the application reaches review', () async {
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final api = ApiClient(baseUrl: _baseUrl);
+    final source = AuthApiRemoteDataSource(api);
+    await source.register(
+      name: 'سائق جديد',
+      email: 'newdriver$stamp@example.com',
+      password: 'Driver!2026',
+      phone: '0113${stamp.toString().substring(stamp.toString().length - 7)}',
+    );
+
+    Future<String> upload() => source.uploadDocument(
+      filename: 'doc$stamp.png',
+      mimeType: 'image/png',
+      bytes: _png,
+    );
+
+    final urls = <String>[for (var i = 0; i < 5; i++) await upload()];
+    expect(urls.every((url) => url.startsWith('http')), isTrue,
+        reason: 'the server returns a readable url for each document');
+
+    await source.submitApplication(
+      nationalIdFront: urls[0],
+      nationalIdBack: urls[1],
+      licenseFront: urls[2],
+      licenseBack: urls[3],
+      photo: urls[4],
+    );
+
+    final application = await api.get('/driver/application');
+    final status = (application['application'] as Map<String, dynamic>?)?['status'];
+    expect(status, isNotNull);
+    expect(status, isNot('approved'), reason: 'a fresh application waits for review');
   });
 
   test('declining leaves the ride with the passenger', () async {

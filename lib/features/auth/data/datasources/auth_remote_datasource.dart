@@ -10,4 +10,20 @@ abstract interface class AuthRemoteDataSource {
   });
   Future<void> logout();
   Future<UserModel> currentUser();
+
+  /// Sends one document to the server and returns the URL it can be read from.
+  Future<String> uploadDocument({
+    required String filename,
+    required String mimeType,
+    required List<int> bytes,
+  });
+
+  /// Submits the driver's documents for review.
+  Future<void> submitApplication({
+    required String nationalIdFront,
+    required String nationalIdBack,
+    required String licenseFront,
+    required String licenseBack,
+    required String photo,
+  });
 }

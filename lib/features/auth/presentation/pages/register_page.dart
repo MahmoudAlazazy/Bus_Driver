@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/storage/local_storage.dart';
+import '../../data/datasources/auth_remote_datasource.dart';
 import '../widgets/document_upload_card.dart';
 import '../widgets/registration_steps.dart';
 import '../cubit/auth_cubit.dart';
@@ -52,9 +53,10 @@ class _RegisterPageState extends State<RegisterPage> {
         emailController.text.trim(),
         passwordController.text,
       );
-      if (mounted) {
-        Navigator.pushNamed(context, '/verify', arguments: 'register');
-      }
+      if (!mounted) return;
+      await _sendDocuments();
+      if (!mounted) return;
+      Navigator.pushNamed(context, '/verify', arguments: 'register');
     }
   }
 
@@ -276,6 +278,61 @@ class _RegisterPageState extends State<RegisterPage> {
     ],
   );
 
+  /// Uploads the chosen documents and hands them to the server for review. A
+  /// missing document is reported instead of sending an incomplete application.
+  Future<void> _sendDocuments() async {
+    const required = [
+      'الرقم القومي',
+      'الرقم القومي - خلفي',
+      'رخصة القيادة',
+      'رخصة القيادة - خلفي',
+      'الصورة الشخصية',
+    ];
+    final missing = required.where((key) => !uploadedDocuments.containsKey(key));
+    if (missing.isNotEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ناقص: ${missing.join('، ')}')),
+      );
+      return;
+    }
+    final source = GetIt.I<AuthRemoteDataSource>();
+    try {
+      final urls = <String, String>{};
+      for (final key in required) {
+        final file = uploadedDocuments[key]!;
+        urls[key] = await source.uploadDocument(
+          filename: file.name.isEmpty ? '$key.jpg' : file.name,
+          mimeType: _mimeTypeOf(file.name),
+          bytes: await file.readAsBytes(),
+        );
+      }
+      await source.submitApplication(
+        nationalIdFront: urls['الرقم القومي']!,
+        nationalIdBack: urls['الرقم القومي - خلفي']!,
+        licenseFront: urls['رخصة القيادة']!,
+        licenseBack: urls['رخصة القيادة - خلفي']!,
+        photo: urls['الصورة الشخصية']!,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('وصلت مستنداتك، وهيتراجع حسابك')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    }
+  }
+
+  static String _mimeTypeOf(String name) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
   // ───────── Step 2: documents ─────────
   Widget _documents() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -284,17 +341,31 @@ class _RegisterPageState extends State<RegisterPage> {
       SizedBox(height: 16),
       DocumentUploadCard(
         title: 'بطاقة الرقم القومي',
-        subtitle: '(وجه أمامي وخلفي)',
+        subtitle: '(الوجه الأمامي)',
         icon: Icons.badge_outlined,
         onUploaded: (file) =>
             setState(() => uploadedDocuments['الرقم القومي'] = file),
       ),
       DocumentUploadCard(
+        title: 'الرقم القومي - الوجه الخلفي',
+        subtitle: '(صورة واضحة)',
+        icon: Icons.badge_outlined,
+        onUploaded: (file) =>
+            setState(() => uploadedDocuments['الرقم القومي - خلفي'] = file),
+      ),
+      DocumentUploadCard(
         title: 'رخصة القيادة',
-        subtitle: '(وجه أمامي وخلفي)',
+        subtitle: '(الوجه الأمامي)',
         icon: Icons.credit_card_rounded,
         onUploaded: (file) =>
             setState(() => uploadedDocuments['رخصة القيادة'] = file),
+      ),
+      DocumentUploadCard(
+        title: 'رخصة القيادة - الوجه الخلفي',
+        subtitle: '(صورة واضحة)',
+        icon: Icons.credit_card_rounded,
+        onUploaded: (file) =>
+            setState(() => uploadedDocuments['رخصة القيادة - خلفي'] = file),
       ),
       DocumentUploadCard(
         title: 'الصورة الشخصية',
