@@ -182,11 +182,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     top: Radius.circular(40),
                   ),
                   child: ListView(
+                    // Room under the last row for the floating bar, so no tile
+                    // can end up hidden behind it.
                     padding: const EdgeInsetsDirectional.fromSTEB(
                       22,
                       26,
                       22,
-                      24,
+                      24 + 82,
                     ),
                     children: [
                       const _SectionTitle('حسابي'),

@@ -172,7 +172,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     top: Radius.circular(40),
                   ),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                    // Room under the last notification for the floating bar.
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 24 + 82),
                     children: [
                       _Tabs(
                         showUnread: showUnread,
