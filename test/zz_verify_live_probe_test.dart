@@ -9,7 +9,13 @@ const _email = String.fromEnvironment('VERIFY_EMAIL');
 const _code = String.fromEnvironment('VERIFY_CODE');
 
 void main() {
+  // A manual probe: it needs a code from a real inbox, so it only runs when
+  // one is handed in with --dart-define.
   test('a real emailed code verifies through the app datasource', () async {
+    if (_email.isEmpty || _code.isEmpty) {
+      markTestSkipped('set VERIFY_EMAIL and VERIFY_CODE to run this probe');
+      return;
+    }
     SharedPreferences.setMockInitialValues({});
     final api = ApiClient(baseUrl: _baseUrl);
     final auth = AuthApiRemoteDataSource(api);
