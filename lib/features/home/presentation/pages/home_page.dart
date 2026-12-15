@@ -148,15 +148,29 @@ class _RequestTile extends StatelessWidget {
       passengers: request.passengersCount,
       minutes: request.minutesAgo,
       avatarColor: const Color(0xFFB7C2D2),
-      onTap: () => Navigator.pushNamed(
-        context,
-        '/ride-details',
-        arguments: {
-          'name': request.passengerName,
-          'location': request.pickupLabel,
-          'passengers': request.passengersCount,
-          'minutes': request.minutesAgo,
-        },
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.background,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (_) => RideRequestDetailsPage(
+          requestId: request.id,
+          name: request.passengerName,
+          location: request.pickupLabel,
+          passengers: request.passengersCount,
+          minutes: request.minutesAgo,
+          avatarColor: const Color(0xFFB7C2D2),
+          onAccept: () {
+            Navigator.of(context).pop();
+            cubit.answer(request.id, accept: true);
+          },
+          onDecline: () {
+            Navigator.of(context).pop();
+            cubit.answer(request.id, accept: false);
+          },
+        ),
       ),
       onAccept: busy ? null : () => cubit.answer(request.id, accept: true),
       onDecline: busy ? null : () => cubit.answer(request.id, accept: false),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+
+import '../../../../core/network/api_client.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 
-class RideRequestDetailsPage extends StatelessWidget {
+class RideRequestDetailsPage extends StatefulWidget {
   const RideRequestDetailsPage({
     super.key,
     required this.name,
@@ -12,6 +15,9 @@ class RideRequestDetailsPage extends StatelessWidget {
     required this.minutes,
     required this.avatarColor,
     this.role = '\u0637\u0627\u0644\u0628',
+    this.requestId,
+    this.onAccept,
+    this.onDecline,
   });
 
   final String name;
@@ -20,6 +26,48 @@ class RideRequestDetailsPage extends StatelessWidget {
   final int minutes;
   final Color avatarColor;
   final String role;
+
+  /// When set, the sheet reads the request from the server so it shows the
+  /// pickup, the drop-off and the fare the passenger will actually pay.
+  final String? requestId;
+  final VoidCallback? onAccept;
+  final VoidCallback? onDecline;
+
+  @override
+  State<RideRequestDetailsPage> createState() => _RideRequestDetailsPageState();
+}
+
+class _RideRequestDetailsPageState extends State<RideRequestDetailsPage> {
+  String? _pickup;
+  String? _dropoff;
+  double? _fare;
+  int? _expiresIn;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.requestId != null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await GetIt.I<ApiClient>().get('/driver/requests/${widget.requestId}');
+      final request = (data['request'] as Map<String, dynamic>?) ?? data;
+      final pickup = (request['pickup'] as Map<String, dynamic>?) ?? const {};
+      final dropoff = (request['dropoff'] as Map<String, dynamic>?) ?? const {};
+      if (!mounted) return;
+      setState(() {
+        _pickup = pickup['label'] as String?;
+        _dropoff = dropoff['label'] as String?;
+        final fare = request['fare'];
+        _fare = fare is num ? fare.toDouble() : double.tryParse('$fare');
+        final expires = request['expires_in_seconds'];
+        _expiresIn = expires is num ? expires.toInt() : int.tryParse('$expires');
+      });
+    } on Exception {
+      // The sheet keeps what the list already showed.
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -40,9 +88,28 @@ class RideRequestDetailsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
-            _PassengerHeader(name: name, avatarColor: avatarColor, role: role),
+            _PassengerHeader(
+              name: widget.name,
+              avatarColor: widget.avatarColor,
+              role: widget.role,
+            ),
             const SizedBox(height: 10),
-            _TripDetails(location: location),
+            _TripDetails(location: _pickup ?? widget.location),
+            if (_dropoff != null || _fare != null || _expiresIn != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    if (_fare != null)
+                      Text('الأجرة ${_fare!.toStringAsFixed(2)} جنيه',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (_expiresIn != null)
+                      Text('يتبقى $_expiresIn ثانية',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
