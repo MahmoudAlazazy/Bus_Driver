@@ -16,11 +16,14 @@ import '../cubit/home_state.dart';
 import 'ride_request_details_page.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.cubit});
+
+  /// Injected in tests; the screen builds its own cubit otherwise.
+  final HomeCubit? cubit;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => GetIt.I<HomeCubit>()..load(),
+    create: (_) => (cubit ?? GetIt.I<HomeCubit>())..load(),
     child: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -41,7 +44,9 @@ class HomePage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const _NotificationButton(),
+                      _NotificationButton(
+                        count: home?.unreadNotifications ?? 0,
+                      ),
                     ],
                   ),
                   _MapSection(
@@ -55,7 +60,10 @@ class HomePage extends StatelessWidget {
                   ),
                   _DutyBar(state: state),
                   if (trip != null) _TripBanner(trip: trip),
-                  const _RequestsHeader(),
+                  _RequestsHeader(
+                    passengers: (home?.incomingRequests ?? const <IncomingRequest>[])
+                        .fold<int>(0, (sum, request) => sum + request.passengersCount),
+                  ),
                   Expanded(child: _body(context, state)),
                 ],
               );
@@ -124,7 +132,7 @@ class HomePage extends StatelessWidget {
   }
 }
 
-/// One waiting passenger, with the two answers a driver can give.
+/// One waiting passenger. The card carries the two answers a driver can give.
 class _RequestTile extends StatelessWidget {
   const _RequestTile({required this.request, required this.busy});
 
@@ -134,57 +142,24 @@ class _RequestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<HomeCubit>();
-    return Column(
-      children: [
-        RideRequestCard(
-          name: request.passengerName.isEmpty ? 'راكب' : request.passengerName,
-          location: request.pickupLabel.isEmpty ? 'محطة غير محددة' : request.pickupLabel,
-          passengers: request.passengersCount,
-          minutes: request.minutesAgo,
-          avatarColor: const Color(0xFFB7C2D2),
-          onTap: () => Navigator.pushNamed(
-            context,
-            '/ride-details',
-            arguments: {
-              'name': request.passengerName,
-              'location': request.pickupLabel,
-              'passengers': request.passengersCount,
-              'minutes': request.minutesAgo,
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: busy ? null : () => cubit.answer(request.id, accept: true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('قبول', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: busy ? null : () => cubit.answer(request.id, accept: false),
-                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                  child: const Text('رفض', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return RideRequestCard(
+      name: request.passengerName.isEmpty ? 'راكب' : request.passengerName,
+      location: request.pickupLabel.isEmpty ? 'محطة غير محددة' : request.pickupLabel,
+      passengers: request.passengersCount,
+      minutes: request.minutesAgo,
+      avatarColor: const Color(0xFFB7C2D2),
+      onTap: () => Navigator.pushNamed(
+        context,
+        '/ride-details',
+        arguments: {
+          'name': request.passengerName,
+          'location': request.pickupLabel,
+          'passengers': request.passengersCount,
+          'minutes': request.minutesAgo,
+        },
+      ),
+      onAccept: busy ? null : () => cubit.answer(request.id, accept: true),
+      onDecline: busy ? null : () => cubit.answer(request.id, accept: false),
     );
   }
 }
@@ -273,7 +248,9 @@ class _TripBanner extends StatelessWidget {
 }
 
 class _NotificationButton extends StatefulWidget {
-  const _NotificationButton();
+  const _NotificationButton({this.count = 0});
+
+  final int count;
 
   @override
   State<_NotificationButton> createState() => _NotificationButtonState();
@@ -346,9 +323,9 @@ class _NotificationButtonState extends State<_NotificationButton>
               color: Colors.red,
               shape: BoxShape.circle,
             ),
-            child: const Text(
-              '3',
-              style: TextStyle(
+            child: Text(
+              '${widget.count}',
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11,
                 fontWeight: FontWeight.w900,
@@ -410,10 +387,13 @@ class _MapSection extends StatelessWidget {
 }
 
 class _RequestsHeader extends StatelessWidget {
-  const _RequestsHeader();
+  const _RequestsHeader({this.passengers = 0});
+
+  /// How many passengers are waiting across the requests below.
+  final int passengers;
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(22, 18, 22, 8),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -428,8 +408,8 @@ class _RequestsHeader extends StatelessWidget {
             Icon(Icons.groups_rounded, color: AppColors.mutedText),
             SizedBox(width: 5),
             Text(
-              '\u0631\u0643\u0627\u0628 7',
-              style: TextStyle(
+              '\u0631\u0643\u0627\u0628 $passengers',
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: AppColors.mutedText,

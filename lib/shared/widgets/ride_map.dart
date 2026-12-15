@@ -16,6 +16,10 @@ class RideMap extends StatelessWidget {
   });
 
   final bool isActive;
+
+  /// Widget tests turn the tiles off: a test has no network, and the markers
+  /// and the route line are what the layout check needs to see.
+  static bool loadTiles = true;
   final LatLng? driver;
   final List<LatLng> route;
   final List<LatLng> stations;
@@ -36,10 +40,11 @@ class RideMap extends StatelessWidget {
     return FlutterMap(
       options: MapOptions(initialCenter: here, initialZoom: 14),
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'busdriver',
-        ),
+        if (loadTiles)
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'busdriver',
+          ),
         if (route.length > 1)
           PolylineLayer(
             polylines: [

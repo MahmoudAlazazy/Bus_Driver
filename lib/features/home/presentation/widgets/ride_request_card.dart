@@ -13,6 +13,8 @@ class RideRequestCard extends StatelessWidget {
     required this.avatarColor,
     this.role = 'طالب',
     this.onTap,
+    this.onAccept,
+    this.onDecline,
   });
   final String name;
   final String location;
@@ -21,6 +23,10 @@ class RideRequestCard extends StatelessWidget {
   final Color avatarColor;
   final String role;
   final VoidCallback? onTap;
+
+  /// The two answers the driver can give; the buttons stay inert without them.
+  final VoidCallback? onAccept;
+  final VoidCallback? onDecline;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -155,14 +161,14 @@ class RideRequestCard extends StatelessWidget {
                 label: '\u0642\u0628\u0648\u0644',
                 icon: Icons.check_rounded,
                 filled: true,
-                onPressed: () {},
+                onPressed: onAccept,
               ),
               const SizedBox(height: 7),
               _actionButton(
                 label: '\u0631\u0641\u0636',
                 icon: Icons.close_rounded,
                 filled: false,
-                onPressed: () {},
+                onPressed: onDecline,
               ),
               const SizedBox(height: 6),
               Text(
@@ -180,7 +186,7 @@ class RideRequestCard extends StatelessWidget {
     required String label,
     required IconData icon,
     required bool filled,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) => SizedBox(
     width: 91,
     height: 31,
