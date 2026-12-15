@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:busdriver/core/storage/local_storage.dart';
+import 'package:busdriver/core/theme/app_theme.dart';
 import 'package:busdriver/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:busdriver/features/auth/data/models/user_model.dart';
 import 'package:busdriver/features/profile/presentation/pages/profile_data_page.dart';
@@ -145,10 +146,12 @@ void main() {
       RepaintBoundary(
         key: _shotKey,
         child: MaterialApp(
-          theme: ThemeData(
-            useMaterial3: true,
-            fontFamily: 'Roboto',
-            fontFamilyFallback: const ['NotoSansArabic'],
+          // The app's own theme, so the render is the screen he sees.
+          theme: AppTheme.light.copyWith(
+            textTheme: AppTheme.light.textTheme.apply(
+              fontFamily: 'Roboto',
+              fontFamilyFallback: const ['NotoSansArabic'],
+            ),
           ),
           home: const ProfileDataPage(),
         ),
