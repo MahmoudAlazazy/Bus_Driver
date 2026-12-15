@@ -1,4 +1,5 @@
 import '../../../../core/network/api_client.dart';
+import '../../../profile/domain/entities/past_ride.dart';
 import '../../domain/entities/driver_home.dart';
 import '../../domain/repositories/driver_repository.dart';
 
@@ -60,6 +61,13 @@ final class DriverApiRepository implements DriverRepository {
   }
 
   @override
+  Future<List<PastRide>> pastRides({int page = 1}) async {
+    final data = await _api.get('/driver/past-rides', query: {'page': '$page'});
+    final items = (data['items'] as List<dynamic>? ?? const []);
+    return items.map((raw) => _pastRide(raw as Map<String, dynamic>)).toList();
+  }
+
+  @override
   Future<void> startTrip(String tripId) async {
     await _api.post('/driver/trips/$tripId/start');
   }
@@ -67,6 +75,31 @@ final class DriverApiRepository implements DriverRepository {
   @override
   Future<void> completeTrip(String tripId) async {
     await _api.post('/driver/trips/$tripId/complete');
+  }
+
+  PastRide _pastRide(Map<String, dynamic> raw) {
+    final route = (raw['route'] as Map<String, dynamic>?) ?? const {};
+    final riders = (raw['riders'] as List<dynamic>? ?? const []);
+    return PastRide(
+      id: _text(raw['id']),
+      routeName: _text(route['name']),
+      routeCode: _text(route['code']),
+      seatsTaken: _whole(raw['seats_taken']),
+      seatsTotal: _whole(raw['seats_total']),
+      startedAt: DateTime.tryParse((raw['started_at'] as String?) ?? ''),
+      endedAt: DateTime.tryParse((raw['ended_at'] as String?) ?? ''),
+      riders: riders.map((r) => _rider(r as Map<String, dynamic>)).toList(),
+    );
+  }
+
+  PastRider _rider(Map<String, dynamic> raw) {
+    final passenger = (raw['passenger'] as Map<String, dynamic>?) ?? const {};
+    final pickup = (raw['pickup'] as Map<String, dynamic>?) ?? const {};
+    return PastRider(
+      name: _text(passenger['full_name']),
+      pickupLabel: _text(pickup['label']),
+      isStudent: _text(passenger['role']) != 'admin',
+    );
   }
 
   DriverTrip _trip(Map<String, dynamic> raw) {

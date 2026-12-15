@@ -98,6 +98,18 @@ void main() {
     await passenger.post('/passenger/requests/$requestId/cancel');
   });
 
+  test('past rides come back with the route and the riders who were on them', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final rides = await DriverApiRepository(driver).pastRides();
+    expect(rides, isNotEmpty, reason: 'the seeded driver has finished trips');
+    final ride = rides.first;
+    expect(ride.routeName, isNotEmpty);
+    expect(ride.seatsTotal, greaterThan(0));
+    expect(ride.startedAt, isNotNull);
+    expect(ride.riders, isNotEmpty, reason: 'a finished trip carries its riders');
+    expect(ride.riders.first.name, isNotEmpty);
+  });
+
   test('declining leaves the ride with the passenger', () async {
     final driver = await _signedIn('driver1@wasalni.local');
     final repo = DriverApiRepository(driver);

@@ -1,3 +1,4 @@
+import '../../../profile/domain/entities/past_ride.dart';
 import '../entities/driver_home.dart';
 
 abstract interface class DriverRepository {
@@ -14,6 +15,9 @@ abstract interface class DriverRepository {
   Future<void> answerRequest(String requestId, {required bool accept});
 
   /// Moves the current trip forward.
+  /// Finished trips, newest first.
+  Future<List<PastRide>> pastRides({int page = 1});
+
   Future<void> startTrip(String tripId);
   Future<void> completeTrip(String tripId);
 }
