@@ -139,6 +139,34 @@ void main() {
     await _shoot(tester, '/tmp/driver_screen_home.png');
   });
 
+  testWidgets('driver home shows an incoming request on a running trip', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    final api = ApiClient(
+      httpClient: _LivePayloads({
+        '/driver/home': '/tmp/live/driver_home_request.json',
+        '/routes/': '/tmp/live/route_one.json',
+      }),
+      baseUrl: 'https://live.test/api/v1',
+    );
+    final repository = DriverApiRepository(api);
+    final cubit = HomeCubit(
+      repository: repository,
+      loadHome: LoadDriverHome(repository),
+      setOnline: SetDriverOnline(repository),
+      answer: AnswerRideRequest(repository),
+      startTrip: StartTrip(repository),
+      completeTrip: CompleteTrip(repository),
+    );
+
+    await tester.pumpWidget(_wrap(HomePage(cubit: cubit)));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    await _shoot(tester, '/tmp/driver_screen_home_request.png');
+  });
+
   testWidgets('past rides renders the live finished trips', (tester) async {
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2;
