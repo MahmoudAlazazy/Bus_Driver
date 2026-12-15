@@ -1,4 +1,5 @@
 import '../../../../core/network/api_client.dart';
+import '../../../notifications/domain/entities/driver_notification.dart';
 import '../../../profile/domain/entities/past_ride.dart';
 import '../../domain/entities/driver_home.dart';
 import '../../domain/repositories/driver_repository.dart';
@@ -58,6 +59,34 @@ final class DriverApiRepository implements DriverRepository {
     await _api.post(
       '/driver/requests/$requestId/${accept ? 'accept' : 'decline'}',
     );
+  }
+
+  @override
+  Future<List<DriverNotification>> notifications() async {
+    final data = await _api.get('/notifications');
+    final items = (data['items'] as List<dynamic>? ?? const []);
+    return items.map((raw) {
+      final json = raw as Map<String, dynamic>;
+      return DriverNotification(
+        id: _text(json['id']),
+        title: _text(json['title']),
+        body: _text(json['body']),
+        type: _text(json['type']),
+        read: json['read_at'] != null,
+        createdAt: DateTime.tryParse((json['created_at'] as String?) ?? ''),
+        minutesAgo: json['minutes_ago'] == null ? null : _whole(json['minutes_ago']),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> markRead(String notificationId) async {
+    await _api.post('/notifications/$notificationId/read');
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    await _api.post('/notifications/read-all');
   }
 
   @override

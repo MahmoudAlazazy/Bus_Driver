@@ -17,6 +17,7 @@ import '../../features/home/domain/usecases/load_driver_home.dart';
 import '../../features/home/domain/usecases/set_driver_online.dart';
 import '../../features/home/domain/usecases/start_trip.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/notifications/presentation/cubit/notifications_cubit.dart';
 import '../../features/profile/domain/usecases/load_past_rides.dart';
 import '../../features/profile/presentation/cubit/past_rides_cubit.dart';
 import '../network/api_client.dart';
@@ -53,5 +54,6 @@ Future<void> initDependencies() async {
         completeTrip: CompleteTrip(sl()),
       ),
     )
-    ..registerFactory(() => PastRidesCubit(LoadPastRides(sl())));
+    ..registerFactory(() => PastRidesCubit(LoadPastRides(sl())))
+    ..registerFactory(() => NotificationsCubit(sl()));
 }

@@ -110,6 +110,26 @@ void main() {
     expect(ride.riders.first.name, isNotEmpty);
   });
 
+  test('notifications come back from the API and can be marked read', () async {
+    final driver = await _signedIn('driver1@wasalni.local');
+    final repo = DriverApiRepository(driver);
+    final items = await repo.notifications();
+    expect(items, isNotEmpty, reason: 'the seeded driver has notifications');
+    expect(items.first.title, isNotEmpty);
+    expect(items.first.type, isNotEmpty);
+
+    final unread = items.where((n) => !n.read).toList();
+    if (unread.isNotEmpty) {
+      await repo.markRead(unread.first.id);
+      final after = await repo.notifications();
+      expect(
+        after.firstWhere((n) => n.id == unread.first.id).read,
+        isTrue,
+        reason: 'marking one read sticks on the server',
+      );
+    }
+  });
+
   test('declining leaves the ride with the passenger', () async {
     final driver = await _signedIn('driver1@wasalni.local');
     final repo = DriverApiRepository(driver);

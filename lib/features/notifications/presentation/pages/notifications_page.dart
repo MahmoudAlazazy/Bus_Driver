@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
+import '../../domain/entities/driver_notification.dart';
+import '../cubit/notifications_cubit.dart';
 
 class _NotificationItem {
   const _NotificationItem({
@@ -28,48 +33,74 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   bool showUnread = false;
-  bool allRead = false;
 
-  static const _items = [
-    _NotificationItem(
-      title: 'طلب رحلة جديد',
-      message: 'لديك طلب ركوب جديد من أحمد محمد علي',
-      time: 'منذ 2 دقائق',
-      icon: Icons.directions_car_rounded,
-      unread: true,
-    ),
-    _NotificationItem(
-      title: 'تم قبول الرحلة',
-      message: 'تم تأكيد رحلتك إلى الجامعة',
-      time: 'منذ 15 دقيقة',
-      icon: Icons.check_circle_rounded,
-      unread: true,
-    ),
-    _NotificationItem(
-      title: 'تذكير بالرحلة',
-      message: 'موعد رحلتك القادمة غدا الساعة 09:45',
-      time: 'أمس',
-      icon: Icons.access_time_rounded,
-    ),
-    _NotificationItem(
-      title: 'تحديث مهم',
-      message: 'تم تحديث بيانات الرحلة بنجاح',
-      time: 'الأسبوع الماضي',
-      icon: Icons.info_outline_rounded,
-    ),
-  ];
+  late final NotificationsCubit _cubit = GetIt.I<NotificationsCubit>();
+  StreamSubscription<NotificationsState>? _subscription;
 
-  bool _isUnread(_NotificationItem item) => !allRead && item.unread;
+  @override
+  void initState() {
+    super.initState();
+    _subscription = _cubit.stream.listen((_) {
+      if (mounted) setState(() {});
+    });
+    _cubit.load();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    _cubit.close();
+    super.dispose();
+  }
+
+  /// One notification as the list draws it.
+  static _NotificationItem _toItem(DriverNotification notification) => _NotificationItem(
+    title: notification.title,
+    message: notification.body,
+    time: _relativeTime(notification),
+    icon: _iconFor(notification.type),
+    unread: !notification.read,
+  );
+
+  static String _relativeTime(DriverNotification notification) {
+    final minutes = notification.minutesAgo;
+    if (minutes != null) {
+      if (minutes < 1) return 'الآن';
+      if (minutes < 60) return 'منذ $minutes دقيقة';
+      if (minutes < 1440) return 'منذ ${(minutes / 60).floor()} ساعة';
+      return 'منذ ${(minutes / 1440).floor()} يوم';
+    }
+    final created = notification.createdAt?.toLocal();
+    if (created == null) return '';
+    return '${created.day}/${created.month}';
+  }
+
+  /// Tapping a notification marks it read on the server.
+  void _markRead(_NotificationItem item) {
+    final match = _cubit.state.items.where(
+      (notification) => notification.title == item.title && !notification.read,
+    );
+    if (match.isEmpty) return;
+    _cubit.markRead(match.first.id);
+  }
+
+  static IconData _iconFor(String type) => switch (type) {
+    'ride_request' => Icons.directions_car_rounded,
+    'request_accepted' => Icons.check_circle_rounded,
+    'trip_started' => Icons.play_circle_outline_rounded,
+    'trip_completed' => Icons.flag_rounded,
+    'account' => Icons.info_outline_rounded,
+    _ => Icons.notifications_none_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final panelTop = topInset + 84;
 
-    final visible = _items
-        .where((item) => !showUnread || _isUnread(item))
-        .toList();
-    final unreadCount = _items.where(_isUnread).length;
+    final items = _cubit.state.items.map(_toItem).toList();
+    final visible = items.where((item) => !showUnread || item.unread).toList();
+    final unreadCount = items.where((item) => item.unread).length;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -165,7 +196,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           ),
                           if (unreadCount > 0)
                             TextButton(
-                              onPressed: () => setState(() => allRead = true),
+                              onPressed: () => _cubit.markAllRead(),
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero,
@@ -189,8 +220,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         for (var i = 0; i < visible.length; i++) ...[
                           _NotificationRow(
                             item: visible[i],
-                            unread: _isUnread(visible[i]),
-                            onTap: () {},
+                            unread: visible[i].unread,
+                            onTap: () => _markRead(visible[i]),
                           ),
                           if (i != visible.length - 1)
                             const Divider(height: 1, color: AppColors.border),

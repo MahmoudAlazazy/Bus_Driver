@@ -1,3 +1,4 @@
+import '../../../notifications/domain/entities/driver_notification.dart';
 import '../../../profile/domain/entities/past_ride.dart';
 import '../entities/driver_home.dart';
 
@@ -15,6 +16,13 @@ abstract interface class DriverRepository {
   Future<void> answerRequest(String requestId, {required bool accept});
 
   /// Moves the current trip forward.
+  /// The driver's notifications, newest first.
+  Future<List<DriverNotification>> notifications();
+
+  /// Marks one notification read, or all of them.
+  Future<void> markRead(String notificationId);
+  Future<void> markAllRead();
+
   /// Finished trips, newest first.
   Future<List<PastRide>> pastRides({int page = 1});
 
