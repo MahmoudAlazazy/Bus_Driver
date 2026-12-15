@@ -56,7 +56,18 @@ class _RegisterPageState extends State<RegisterPage> {
       if (!mounted) return;
       await _sendDocuments();
       if (!mounted) return;
-      Navigator.pushNamed(context, '/verify', arguments: emailController.text.trim());
+      // A new account does not walk into the app by itself. The session the
+      // register call opened is ended on the server, and the driver signs in
+      // with the email and password he just chose.
+      await context.read<AuthCubit>().logout();
+      await GetIt.I<LocalStorage>().setBool('is_signed_in', false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم إنشاء الحساب. سجّل الدخول بالإيميل وكلمة المرور اللي كتبتهم.'),
+        ),
+      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     }
   }
 

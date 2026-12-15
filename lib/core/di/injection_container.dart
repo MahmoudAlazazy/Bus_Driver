@@ -33,7 +33,7 @@ final sl = GetIt.instance;
 Future<void> initDependencies() async {
   final preferences = await SharedPreferences.getInstance();
 
-  final api = ApiClient(prefs: preferences);
+  final api = ApiClient();
   await api.restore();
 
   sl

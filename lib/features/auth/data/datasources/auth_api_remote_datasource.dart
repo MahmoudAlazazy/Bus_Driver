@@ -62,10 +62,16 @@ final class AuthApiRemoteDataSource implements AuthRemoteDataSource {
   Future<void> resendCode(String email) =>
       _api.post('/auth/resend-code', body: {'email': email.trim()});
 
+  /// Ends the session on the server too: the API revokes the session behind the
+  /// token pair, so the access token this phone was holding is refused from the
+  /// next request on. Signing out on the phone works even with no network.
   @override
   Future<void> logout() async {
+    final refresh = _api.refreshToken;
     try {
-      await _api.post('/auth/logout');
+      await _api.post('/auth/logout', body: {
+        if (refresh != null && refresh.isNotEmpty) 'refresh_token': refresh,
+      });
     } on ApiException {
       // Signing out locally must work even when the server call fails.
     }
