@@ -22,6 +22,10 @@ class _ProfilePageState extends State<ProfilePage> {
   String? _phone;
   String? _imageUrl;
 
+  /// True once the photo URL failed to load. A broken photo then looks exactly
+  /// like no photo: the same person icon, nothing new invented.
+  bool _avatarBroken = false;
+
   @override
   void initState() {
     super.initState();
@@ -121,10 +125,14 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: CircleAvatar(
                           radius: 42,
                           backgroundColor: AppColors.background,
-                          backgroundImage: _imageUrl == null
+                          onBackgroundImageError: (_, _) {
+                            if (!mounted || _avatarBroken) return;
+                            setState(() => _avatarBroken = true);
+                          },
+                          backgroundImage: _imageUrl == null || _avatarBroken
                               ? null
                               : NetworkImage(_imageUrl!),
-                          child: _imageUrl == null
+                          child: _imageUrl == null || _avatarBroken
                               ? const Icon(
                                   Icons.person_rounded,
                                   size: 46,

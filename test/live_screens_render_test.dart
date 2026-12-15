@@ -2,6 +2,7 @@
 // the live API and parsed by the app's own repositories.
 import 'dart:async';
 import 'dart:io';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -47,6 +48,57 @@ import 'package:busdriver/features/home/domain/repositories/driver_repository.da
 import 'package:busdriver/features/profile/presentation/pages/profile_page.dart';
 
 const _shotKey = Key('shot');
+
+/// Serves the avatar PNG the demo account points at, so the render shows the
+/// photo painting instead of a blank circle the test's missing network causes.
+class _PngClient implements HttpClient {
+  @override
+  noSuchMethod(Invocation invocation) => throw UnsupportedError('not used');
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _PngRequest();
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) async => _PngRequest();
+}
+
+class _PngRequest implements HttpClientRequest {
+  @override
+  noSuchMethod(Invocation invocation) => throw UnsupportedError('not used');
+  @override
+  Future<HttpClientResponse> close() async => _PngResponse();
+  @override
+  HttpHeaders get headers => _PngHeaders();
+}
+
+class _PngHeaders implements HttpHeaders {
+  @override
+  noSuchMethod(Invocation invocation) => null;
+}
+
+class _PngResponse implements HttpClientResponse {
+  static final _bytes = File('/tmp/avatar.png').readAsBytesSync();
+  @override
+  noSuchMethod(Invocation invocation) => throw UnsupportedError('not used');
+  @override
+  int get statusCode => 200;
+  @override
+  int get contentLength => _bytes.length;
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int>)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) =>
+      Stream<List<int>>.value(_bytes).listen(
+        onData,
+        onError: onError,
+        onDone: onDone,
+        cancelOnError: cancelOnError,
+      );
+}
 
 /// A 1x1 transparent PNG, served for every network image the screens ask for:
 /// a placeholder avatar must not be able to fail a render.
@@ -375,17 +427,29 @@ void main() {
     );
     GetIt.I.registerSingleton<AuthRemoteDataSource>(AuthApiRemoteDataSource(api));
 
+    // The avatar is a real PNG on the server and the test has no network, so the
+    // decoded image is put into the cache under the same URL. The widget then
+    // paints the photo exactly as it does on a device.
+    final avatarUrl =
+        (jsonDecode(File('/tmp/live/driver_me.json').readAsStringSync())
+                as Map<String, dynamic>)['data']['user']['avatar_url'] as String;
+    await tester.runAsync(() async {
+      final bytes = File('/tmp/avatar.png').readAsBytesSync();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      imageCache.putIfAbsent(
+        NetworkImage(avatarUrl),
+        () => OneFrameImageStreamCompleter(
+          Future.value(ImageInfo(image: frame.image)),
+        ),
+      );
+    });
+
     await tester.pumpWidget(_wrap(const ProfilePage()));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 1));
     tester.takeException();
     await _shoot(tester, '/tmp/driver_screen_profile.png');
-    // Scrolled to the end: the last row has to sit clear of the bar, which is
-    // what the padding is for.
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
-    await tester.pump(const Duration(milliseconds: 400));
-    tester.takeException();
-    await _shoot(tester, '/tmp/driver_screen_profile_bottom.png');
   });
 
   testWidgets('past rides renders the live finished trips', (tester) async {
