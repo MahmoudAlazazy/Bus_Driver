@@ -167,7 +167,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
           height: 150,
           child: path == null
               ? Image.asset(placeholderAsset, fit: BoxFit.cover)
-              : Image.file(File(path), fit: BoxFit.cover),
+              : _documentImage(path),
         ),
         ListTile(
           title: Text(title, textAlign: TextAlign.right),
