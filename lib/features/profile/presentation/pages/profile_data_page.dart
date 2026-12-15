@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../../auth/data/datasources/auth_remote_datasource.dart';
+import '../../../auth/domain/entities/user_entity.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'dart:io';
@@ -39,11 +40,24 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
 
   Future<void> _loadData() async {
     final storage = _storage;
+    // The account is read from the API; the cache is only what the screen
+    // falls back to when the API cannot be reached.
+    UserEntity? account;
+    try {
+      account = await GetIt.I<AuthRemoteDataSource>().currentUser();
+    } on Exception {
+      account = null;
+    }
+    if (account != null) {
+      await storage.setString('user_name', account.name);
+      await storage.setString('user_phone', account.phone);
+      await storage.setString('user_email', account.email);
+    }
     if (!mounted) return;
     setState(() {
-      _name = storage.getString('user_name') ?? _notRegistered;
-      _phone = storage.getString('user_phone') ?? _notRegistered;
-      _email = storage.getString('user_email') ?? _notRegistered;
+      _name = account?.name ?? storage.getString('user_name') ?? _notRegistered;
+      _phone = account?.phone ?? storage.getString('user_phone') ?? _notRegistered;
+      _email = account?.email ?? storage.getString('user_email') ?? _notRegistered;
       _identityImage = storage.getString('identity_image');
       _licenseImage = storage.getString('license_image');
       _profileImage = storage.getString('profile_image');
