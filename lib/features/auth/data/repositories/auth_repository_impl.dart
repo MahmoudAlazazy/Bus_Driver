@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../../core/network/api_client.dart';
 import '../datasources/auth_remote_datasource.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/entities/user_entity.dart';
@@ -20,8 +21,14 @@ final class AuthRepositoryImpl implements AuthRepository {
     required String name,
     required String email,
     required String password,
+    required String phone,
   }) => _guard(
-    () => _dataSource.register(name: name, email: email, password: password),
+    () => _dataSource.register(
+      name: name,
+      email: email,
+      password: password,
+      phone: phone,
+    ),
   );
 
   @override
@@ -30,9 +37,17 @@ final class AuthRepositoryImpl implements AuthRepository {
     return unit;
   });
 
+  @override
+  Future<Either<Failure, UserEntity>> currentUser() =>
+      _guard(_dataSource.currentUser);
+
+  /// The server's own message reaches the screen; a driver who is not approved
+  /// yet should read why, not a generic error.
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
     try {
       return Right(await action());
+    } on ApiException catch (error) {
+      return Left(ServerFailure(error.message));
     } on Exception catch (error) {
       return Left(ServerFailure(error.toString()));
     }

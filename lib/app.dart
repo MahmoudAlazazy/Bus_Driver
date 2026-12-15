@@ -18,6 +18,7 @@ class App extends StatelessWidget {
         login: GetIt.I(),
         register: GetIt.I(),
         logout: GetIt.I(),
+        currentUser: GetIt.I(),
         storage: GetIt.I<LocalStorage>(),
       ),
       child: MaterialApp(

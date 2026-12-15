@@ -12,6 +12,10 @@ abstract interface class AuthRepository {
     required String name,
     required String email,
     required String password,
+    required String phone,
   });
   Future<Either<Failure, Unit>> logout();
+
+  /// The driver the stored session belongs to, or a failure when it is gone.
+  Future<Either<Failure, UserEntity>> currentUser();
 }

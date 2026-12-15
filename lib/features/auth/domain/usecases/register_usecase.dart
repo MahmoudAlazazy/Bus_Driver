@@ -10,7 +10,12 @@ final class RegisterUseCase implements UseCase<UserEntity, RegisterParams> {
   final AuthRepository _repository;
   @override
   Future<Either<Failure, UserEntity>> call(RegisterParams p) =>
-      _repository.register(name: p.name, email: p.email, password: p.password);
+      _repository.register(
+        name: p.name,
+        email: p.email,
+        password: p.password,
+        phone: p.phone,
+      );
 }
 
 final class RegisterParams {
@@ -18,8 +23,10 @@ final class RegisterParams {
     required this.name,
     required this.email,
     required this.password,
+    required this.phone,
   });
   final String name;
   final String email;
   final String password;
+  final String phone;
 }
