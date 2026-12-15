@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/storage/local_storage.dart';
+import '../../../auth/data/datasources/auth_remote_datasource.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../../shared/widgets/app_bottom_navigation.dart';
 
@@ -27,24 +28,36 @@ class _ProfilePageState extends State<ProfilePage> {
     _loadUser();
   }
 
+  /// The driver's own account comes from the API, so the profile shows the
+  /// name and number the server has rather than whatever was typed last.
   Future<void> _loadUser() async {
     try {
+      final user = await GetIt.I<AuthRemoteDataSource>().currentUser();
+      if (!mounted) return;
+      setState(() {
+        if (user.name.trim().isNotEmpty) _name = user.name.trim();
+        if (user.phone.trim().isNotEmpty) _phone = user.phone.trim();
+        if ((user.avatarUrl ?? '').isNotEmpty) _imageUrl = user.avatarUrl;
+      });
+    } catch (_) {
+      // Signed out or offline: the header keeps the stored label.
       final storage = GetIt.I<LocalStorage>();
       final name = storage.getString('user_name');
-      final phone = storage.getString('user_phone');
-      final image = storage.getString('user_image');
       if (!mounted) return;
       setState(() {
         if (name != null && name.trim().isNotEmpty) _name = name.trim();
-        if (phone != null && phone.trim().isNotEmpty) _phone = phone.trim();
-        if (image != null && image.trim().isNotEmpty) _imageUrl = image.trim();
+        _phone = storage.getString('user_phone') ?? _phone;
       });
-    } catch (_) {
-      // Keep defaults if local storage is unavailable.
     }
   }
 
   Future<void> _logout() async {
+    try {
+      // Signing out on the server drops the token; the local flag follows.
+      await GetIt.I<AuthRemoteDataSource>().logout();
+    } catch (_) {
+      // Navigation should still complete if the server is unreachable.
+    }
     try {
       await GetIt.I<LocalStorage>().setBool('is_signed_in', false);
     } catch (_) {
