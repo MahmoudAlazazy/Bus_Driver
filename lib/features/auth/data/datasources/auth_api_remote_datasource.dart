@@ -91,6 +91,26 @@ final class AuthApiRemoteDataSource implements AuthRemoteDataSource {
   }
 
   @override
+  Future<Map<String, String?>> applicationDocuments() async {
+    final data = await _api.get('/driver/application');
+    final application = data['application'] as Map<String, dynamic>?;
+    if (application == null) return const {};
+    const fields = [
+      'national_id_front_url',
+      'national_id_back_url',
+      'license_front_url',
+      'license_back_url',
+      'photo_url',
+    ];
+    return {for (final field in fields) field: application[field] as String?};
+  }
+
+  @override
+  Future<void> updateApplicationDocuments(Map<String, String> documents) async {
+    await _api.patch('/driver/application/documents', body: documents);
+  }
+
+  @override
   Future<String> uploadDocument({
     required String filename,
     required String mimeType,

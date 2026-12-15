@@ -58,10 +58,38 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
       _name = account?.name ?? storage.getString('user_name') ?? _notRegistered;
       _phone = account?.phone ?? storage.getString('user_phone') ?? _notRegistered;
       _email = account?.email ?? storage.getString('user_email') ?? _notRegistered;
-      _identityImage = storage.getString('identity_image');
-      _licenseImage = storage.getString('license_image');
-      _profileImage = storage.getString('profile_image');
       _loaded = true;
+    });
+    await _loadDocuments();
+  }
+
+  /// The three slots his design has, filled from the documents the server
+  /// already holds. The back sides registration collected stay on the server
+  /// and are not shown here, because his screen has no slot for them.
+  Future<void> _loadDocuments() async {
+    Map<String, String?> documents;
+    try {
+      documents = await GetIt.I<AuthRemoteDataSource>().applicationDocuments();
+    } on Exception {
+      return;
+    }
+    final storage = _storage;
+    final identity = documents['national_id_front_url'];
+    final license = documents['license_front_url'];
+    final photo = documents['photo_url'];
+    for (final entry in {
+      'identity_image': identity,
+      'license_image': license,
+      'profile_image': photo,
+    }.entries) {
+      if (entry.value == null || entry.value!.isEmpty) continue;
+      await storage.setString(entry.key, entry.value!);
+    }
+    if (!mounted) return;
+    setState(() {
+      _identityImage = identity ?? storage.getString('identity_image');
+      _licenseImage = license ?? storage.getString('license_image');
+      _profileImage = photo ?? storage.getString('profile_image');
     });
   }
 
@@ -197,11 +225,33 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
   }
 
   Future<void> _updateProfile() async {
+    final api = GetIt.I<AuthRemoteDataSource>();
+    // A document picked in this session is a local file: it is uploaded first
+    // and merged into the set already on file, so the sides his screen does not
+    // show are never lost.
+    final replacements = <String, String>{};
     try {
-      await GetIt.I<AuthRemoteDataSource>().updateProfile(
-        fullName: _name,
-        phone: _phone,
-      );
+      Future<void> upload(String? path, String field) async {
+        if (path == null || path.startsWith('http')) return;
+        final file = File(path);
+        if (!file.existsSync()) return;
+        final url = await api.uploadDocument(
+          filename: file.uri.pathSegments.last,
+          mimeType: file.path.toLowerCase().endsWith('.png')
+              ? 'image/png'
+              : 'image/jpeg',
+          bytes: await file.readAsBytes(),
+        );
+        replacements[field] = url;
+      }
+
+      await upload(_identityImage, 'national_id_front_url');
+      await upload(_licenseImage, 'license_front_url');
+      await upload(_profileImage, 'photo_url');
+      if (replacements.isNotEmpty) {
+        await api.updateApplicationDocuments(replacements);
+      }
+      await api.updateProfile(fullName: _name, phone: _phone);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -211,15 +261,26 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
     await _storage.setString('user_name', _name);
     await _storage.setString('user_phone', _phone);
     await _storage.setString('user_email', _email);
-    if (_identityImage == null) {
-      await _storage.remove('identity_image');
-    } else {
-      await _storage.setString('identity_image', _identityImage!);
+    for (final entry in replacements.entries) {
+      final key = switch (entry.key) {
+        'national_id_front_url' => 'identity_image',
+        'license_front_url' => 'license_image',
+        _ => 'profile_image',
+      };
+      await _storage.setString(key, entry.value);
     }
-    if (_licenseImage == null) {
-      await _storage.remove('license_image');
-    } else {
-      await _storage.setString('license_image', _licenseImage!);
+    if (mounted) {
+      setState(() {
+        if (replacements['national_id_front_url'] != null) {
+          _identityImage = replacements['national_id_front_url'];
+        }
+        if (replacements['license_front_url'] != null) {
+          _licenseImage = replacements['license_front_url'];
+        }
+        if (replacements['photo_url'] != null) {
+          _profileImage = replacements['photo_url'];
+        }
+      });
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -484,7 +545,7 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
                               'assets/add photo.png',
                               fit: BoxFit.cover,
                             )
-                          : Image.file(File(_profileImage!), fit: BoxFit.cover),
+                          : _documentImage(_profileImage!),
                     ),
                   ),
                 ),
@@ -498,6 +559,12 @@ class _ProfileDataPageState extends State<ProfileDataPage> {
 }
 
 // ═════════════════════════ Widgets ═════════════════════════
+
+/// A document is either a file the driver just picked or the URL the server
+/// stored once it was uploaded.
+Widget _documentImage(String path) => path.startsWith('http')
+    ? Image.network(path, fit: BoxFit.cover)
+    : Image.file(File(path), fit: BoxFit.cover);
 
 class _DataRow extends StatelessWidget {
   const _DataRow({

@@ -21,6 +21,13 @@ abstract interface class AuthRemoteDataSource {
   Future<UserModel> updateProfile({String? fullName, String? phone});
 
   /// Sends one document to the server and returns the URL it can be read from.
+  /// The document images already on file for this driver, keyed by the API's
+  /// own field names.
+  Future<Map<String, String?>> applicationDocuments();
+
+  /// Replaces whichever documents are sent, leaving the rest on file.
+  Future<void> updateApplicationDocuments(Map<String, String> documents);
+
   Future<String> uploadDocument({
     required String filename,
     required String mimeType,
